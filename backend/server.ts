@@ -3,6 +3,7 @@ import "dotenv/config";
 import express, { type ErrorRequestHandler } from "express";
 import { z } from "zod";
 import { analyzeText, MAX_REQUEST_LENGTH } from "./analyzer";
+import { saveBrief } from "./firestore";
 
 const app = express();
 app.use(express.json({ limit: "1mb" }));
@@ -28,7 +29,7 @@ app.post("/api/v1/analyze", async (req, res) => {
     return;
   }
 
-  const { text } = parsed.data;
+  const { text, redacted } = parsed.data;
   if (text.trim().length === 0) {
     res.status(400).json({
       error: { code: "TEXT_EMPTY", message: "Paste a request first." },
@@ -42,14 +43,41 @@ app.post("/api/v1/analyze", async (req, res) => {
     return;
   }
 
+  const briefId = randomUUID();
+  const accessToken = randomBytes(32).toString("base64url");
   const analysis = await analyzeText(text);
-  res.status(200).json({
-    briefId: randomUUID(),
-    accessToken: randomBytes(32).toString("base64url"),
+  const response = {
+    briefId,
+    accessToken,
     version: 1,
     sourceText: text,
     ...analysis,
-  });
+  };
+
+  try {
+    await saveBrief({
+      briefId,
+      accessToken,
+      version: response.version,
+      sourceText: text,
+      redacted,
+      analysis,
+    });
+  } catch (error) {
+    console.error(
+      "Failed to save brief to Firestore:",
+      error instanceof Error ? error.message : "Unknown error",
+    );
+    res.status(500).json({
+      error: {
+        code: "SERVER_ERROR",
+        message: "The brief could not be saved. Please try again.",
+      },
+    });
+    return;
+  }
+
+  res.status(200).json(response);
 });
 
 const port = Number(process.env.PORT ?? 3001);

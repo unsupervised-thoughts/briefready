@@ -182,8 +182,6 @@ function buildFallbackAnalysis(text: string): Analysis {
 }
 
 function processItems(text: string, analysis: Analysis): ProcessedItem[] {
-  const missingSlots = new Set(findMissingSlots(text));
-
   return analysis.items.map((item) => {
     if (item.status === "MISSING") {
       return {
@@ -214,15 +212,12 @@ function processItems(text: string, analysis: Analysis): ProcessedItem[] {
       };
     }
 
-    // Keyword rules only lower confidence. They never erase a verified quote.
-    const doubtful = item.status === "CONFIRMED" && missingSlots.has(item.slotKey);
-
     return {
       id: randomUUID(),
       slotKey: item.slotKey,
-      status: doubtful ? "UNCLEAR" : item.status,
+      status: item.status,
       value: item.value,
-      explanation: doubtful ? "Please check that the quote supports this detail." : item.explanation,
+      explanation: item.explanation,
       quote: item.quote,
       startChar: span.startChar,
       endChar: span.endChar,
