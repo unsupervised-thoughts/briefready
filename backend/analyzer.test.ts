@@ -101,7 +101,7 @@ test("readiness never reports READY with a missing critical slot", () => {
   assert.equal(result.readiness.band, "NEEDS_CLARIFICATION_CRITICAL_GAPS");
 });
 
-test("deterministic slot check fills missing details during normal analysis", async () => {
+test("keyword rules never erase a verified quote", async () => {
   const sourceText = "Build a modern website quickly";
   const items: Analysis["items"] = SLOTS.map((slotKey) => {
     if (slotKey === "deliverable_type") {
@@ -151,11 +151,8 @@ test("deterministic slot check fills missing details during normal analysis", as
     "definition_of_done",
   ]);
   for (const slotKey of findMissingSlots(sourceText)) {
-    assert.equal(resultBySlot.get(slotKey)?.status, "MISSING");
-    assert.equal(resultBySlot.get(slotKey)?.value, "To be confirmed");
-    assert.equal(resultBySlot.get(slotKey)?.quote, null);
-    assert.equal(resultBySlot.get(slotKey)?.startChar, null);
-    assert.equal(resultBySlot.get(slotKey)?.endChar, null);
+    assert.equal(resultBySlot.get(slotKey)?.status, "UNCLEAR");
+    assert.equal(resultBySlot.get(slotKey)?.quote, "Build");
   }
 });
 
