@@ -12,6 +12,7 @@ import {
   type RecommendationCard,
   type ReplyItemUpdate,
 } from "./reconcile";
+import { applyEdits } from "./applyEdits";
 
 interface BriefToSave {
   briefId: string;
@@ -102,37 +103,12 @@ export async function patchBrief(
       return { kind: "version_conflict" };
     }
 
-    const items = [...current.items];
-    const questions = [...current.questions];
-    const recommendations = [...current.recommendations];
+    const changed = applyEdits(current, edits);
+    if (!changed) return { kind: "not_found" };
 
-    for (const update of edits.itemUpdates) {
-      const index = items.findIndex((item) => item.id === update.id);
-      if (index === -1) return { kind: "not_found" };
-      items[index] = { ...items[index]!, value: update.value };
-    }
-    for (const update of edits.questionUpdates) {
-      const index = questions.findIndex((question) => question.id === update.id);
-      if (index === -1) return { kind: "not_found" };
-      questions[index] = { ...questions[index]!, text: update.text };
-    }
-    for (const update of edits.recommendationUpdates) {
-      const index = recommendations.findIndex((recommendation) => recommendation.id === update.id);
-      if (index === -1) return { kind: "not_found" };
-      recommendations[index] = { ...recommendations[index]!, status: update.status };
-    }
-
-    const brief: StoredBrief = {
-      ...current,
-      items,
-      questions,
-      recommendations,
-      version: current.version + 1,
-    };
+    const brief: StoredBrief = { ...current, ...changed, version: current.version + 1 };
     transaction.update(briefRef, {
-      items,
-      questions,
-      recommendations,
+      ...changed,
       version: brief.version,
       updatedAt: FieldValue.serverTimestamp(),
     });
@@ -181,7 +157,6 @@ export async function saveReconciliation(
       ...refreshed,
       recommendations: [...current.recommendations, ...reply.recommendations],
       version: current.version + 1,
-      degradedMode: current.degradedMode || reply.degradedMode,
     };
     transaction.update(briefRef, {
       items: brief.items,
@@ -189,7 +164,6 @@ export async function saveReconciliation(
       questions: brief.questions,
       recommendations: brief.recommendations,
       version: brief.version,
-      degradedMode: brief.degradedMode,
       updatedAt: FieldValue.serverTimestamp(),
     });
     const replyRef = briefRef.collection("replies").doc(reply.replyId);

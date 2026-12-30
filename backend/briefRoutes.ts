@@ -154,7 +154,10 @@ export function createBriefRouter(
       },
     );
     if (result.kind === "ok") {
-      res.status(200).json(toPublicBrief(result.brief));
+      res.status(200).json({
+        ...toPublicBrief(result.brief),
+        replyDegraded: analysis.degradedMode,
+      });
       return;
     }
     sendMutationResult(res, result);
