@@ -382,8 +382,9 @@ async function requestOpenRouterAnalysis(text: string): Promise<unknown> {
     },
     body: JSON.stringify({
       model,
-      stream: true,
-      max_tokens: 1_500,
+      stream: false,
+      max_tokens: 4_000,
+      response_format: { type: "json_object" },
       messages: buildMessages(text),
       ...LLM_SETTINGS,
     }),
@@ -407,7 +408,7 @@ async function readJsonContent(response: Response): Promise<string> {
   if (!isRecord(payload) || !Array.isArray(payload.choices)) {
     throw new Error("OpenRouter returned an invalid response");
   }
-
+  
   const firstChoice: unknown = payload.choices[0];
   if (!isRecord(firstChoice) || !isRecord(firstChoice.message)) {
     throw new Error("OpenRouter response did not contain a message");
