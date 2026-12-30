@@ -23,6 +23,9 @@ Status:
 - MISSING: the client did not mention it.
 
 Rules:
+- A quote must be about that slot. If nothing is, use MISSING.
+- Give each feature its own core_features item, including optional and excluded ones. Keep "no" or "later" in value.
+- An amount of money with no currency is UNCLEAR.
 - Never guess or add details. If in doubt between CONFIRMED and UNCLEAR, choose UNCLEAR.
 - quote must be copied character for character from the request, and must support the item on its own. Keep words like "no" and "not".
 - CONFIRMED and UNCLEAR need a quote. value states only what the quote says.
