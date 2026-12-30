@@ -49,7 +49,7 @@ const VAGUE_TERM_RULES = [
   { term: "asap", severity: 3, explanation: "No date or duration is given." },
 ] as const;
 
-const SLOT_EVIDENCE_RULES: Record<SlotKey, RegExp[]> = {
+export const SLOT_EVIDENCE_RULES: Record<SlotKey, RegExp[]> = {
   deliverable_type: [
     /\b(?:online store|online shop|web ?store)\b/i,
     /\b(?:website|web site|web app|web application|mobile app|mobile application|ios app|android app|application|app|landing page|e-?commerce site|software|platform)\b/i,
@@ -167,14 +167,45 @@ export function findMissingSlots(text: string): SlotKey[] {
 }
 
 function buildFallbackAnalysis(text: string): Analysis {
-  return {
-    items: SLOTS.map((slotKey) => ({
+  // Local demo fallback: use the deterministic slot rules and the exact
+  // matching phrase as the quote. Unmatched slots stay MISSING.
+  const amountPattern = /(?:[$€£₹]|\brs\.?|\binr\b)\s?\d[\d,]*(?:\.\d+)?(?:k\b)?/i;
+  const items: Analysis["items"] = SLOTS.map((slotKey) => {
+    const patterns = slotKey === "budget_hosting"
+      ? [amountPattern, ...SLOT_EVIDENCE_RULES[slotKey]]
+      : SLOT_EVIDENCE_RULES[slotKey];
+    for (const pattern of patterns) {
+      const match = pattern.exec(text);
+      if (!match) continue;
+      const quote = match[0].trim();
+      let status: "CONFIRMED" | "UNCLEAR" = "CONFIRMED";
+      let explanation: string | null = null;
+
+      if (slotKey === "visual_style" && /^(?:modern|simple|clean|minimalist|intuitive|user-friendly|seamless)$/i.test(quote)) {
+        status = "UNCLEAR";
+        explanation = "This style word is open to interpretation. Ask for references or a clearer visual direction.";
+      } else if (slotKey === "timeline" && /^(?:quickly|soon|asap|today|tomorrow|this week|next week)$/i.test(quote)) {
+        status = "UNCLEAR";
+        explanation = "This timing is relative. Ask for an exact launch date.";
+      } else if (slotKey === "budget_hosting" && !/[\d$€£₹]|budget|cost|price/i.test(quote)) {
+        status = "UNCLEAR";
+        explanation = "Hosting is mentioned, but the budget amount is not clear.";
+      }
+
+      return { slotKey, status, value: quote, explanation, quote };
+    }
+
+    return {
       slotKey,
-      status: "MISSING",
+      status: "MISSING" as const,
       value: "To be confirmed",
       explanation: "AI analysis was unavailable, so this detail needs human review.",
       quote: null,
-    })),
+    };
+  });
+
+  return {
+    items,
     vagueTerms: detectVagueTerms(text),
     questions: SLOTS.map((slotKey) => ({
       slotKey,

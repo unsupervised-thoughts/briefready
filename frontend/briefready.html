@@ -1,2397 +1,578 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BriefReady — Claim-Grounded Brief Review</title>
-<style>
-  :root {
-    --bg: #f8fafc;
-    --surface: #ffffff;
-    --surface-subtle: #f1f5f9;
-    --border: #e2e8f0;
-    --border-strong: #cbd5e1;
-    --text: #0f172a;
-    --text-muted: #475569;
-    --text-faint: #64748b;
-    --primary: #0f172a;
-    --primary-hover: #1e293b;
-    --accent: #4f46e5;
-    --accent-soft: #eef2ff;
-
-    --confirmed-bg: #ecfdf5;
-    --confirmed-text: #065f46;
-    --confirmed-border: #a7f3d0;
-
-    --unclear-bg: #fffbeb;
-    --unclear-text: #92400e;
-    --unclear-border: #fde68a;
-
-    --missing-bg: #fef2f2;
-    --missing-text: #991b1b;
-    --missing-border: #fecaca;
-
-    --edited-bg: #eff6ff;
-    --edited-text: #1e40af;
-    --edited-border: #bfdbfe;
-
-    --review-bg: #f5f3ff;
-    --review-text: #5b21b6;
-    --review-border: #ddd6fe;
-
-    --radius-sm: 6px;
-    --radius-md: 10px;
-    --radius-lg: 14px;
-    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
-    --shadow-md: 0 4px 16px rgba(15, 23, 42, 0.06);
-  }
-
-  * { box-sizing: border-box; }
-
-  body {
-    margin: 0;
-    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    color: var(--text);
-    background: var(--bg);
-    line-height: 1.5;
-    -webkit-font-smoothing: antialiased;
-  }
-
-  /* Top Navigation & Stepper */
-  .topbar {
-    position: sticky;
-    top: 0;
-    z-index: 20;
-    background: rgba(255, 255, 255, 0.92);
-    backdrop-filter: blur(8px);
-    border-bottom: 1px solid var(--border);
-  }
-
-  .topbar-inner {
-    max-width: 1180px;
-    margin: 0 auto;
-    padding: 12px 24px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-weight: 700;
-    font-size: 16px;
-    letter-spacing: -0.02em;
-  }
-
-  .brand-mark {
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
-    background: var(--primary);
-    color: #fff;
-    display: grid;
-    place-items: center;
-    font-size: 13px;
-    font-weight: 800;
-  }
-
-  .badge-env {
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--text-muted);
-    background: var(--surface-subtle);
-    border: 1px solid var(--border);
-    padding: 2px 8px;
-    border-radius: 999px;
-  }
-
-  .top-right {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .stepper {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .step-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 12px;
-    border-radius: 999px;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--text-faint);
-    background: transparent;
-    border: 1px solid transparent;
-    cursor: default;
-    transition: all 0.15s ease;
-  }
-
-  .step-pill.clickable { cursor: pointer; }
-  .step-pill.clickable:hover {
-    background: var(--surface-subtle);
-    color: var(--text);
-  }
-
-  .step-pill.active {
-    background: var(--accent-soft);
-    color: var(--accent);
-    border-color: #c7d2fe;
-    font-weight: 600;
-  }
-
-  .step-pill.done { color: var(--text); }
-
-  .step-num {
-    width: 20px;
-    height: 20px;
-    border-radius: 999px;
-    display: grid;
-    place-items: center;
-    font-size: 11px;
-    font-weight: 700;
-    background: var(--surface-subtle);
-    color: var(--text-muted);
-  }
-
-  .step-pill.active .step-num {
-    background: var(--accent);
-    color: #fff;
-  }
-
-  .step-pill.done .step-num {
-    background: var(--confirmed-bg);
-    color: var(--confirmed-text);
-  }
-
-  .step-sep {
-    color: var(--border-strong);
-    font-size: 12px;
-  }
-
-  /* Main Container */
-  main {
-    max-width: 1180px;
-    margin: 0 auto;
-    padding: 32px 24px 64px;
-  }
-
-  .narrow-wrap {
-    max-width: 760px;
-    margin: 0 auto;
-  }
-
-  h1 {
-    margin: 0 0 6px;
-    font-size: 26px;
-    font-weight: 700;
-    letter-spacing: -0.025em;
-  }
-
-  .subtitle {
-    margin: 0 0 24px;
-    color: var(--text-muted);
-    font-size: 15px;
-  }
-
-  h2 {
-    margin: 0 0 12px;
-    font-size: 16px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-  }
-
-  /* Cards & Inputs */
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    padding: 20px;
-    box-shadow: var(--shadow-sm);
-  }
-
-  .card + .card { margin-top: 16px; }
-
-  label.field-label {
-    display: block;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--text);
-    margin-bottom: 8px;
-  }
-
-  textarea, input[type="text"], input[type="date"], select {
-    width: 100%;
-    font: inherit;
-    font-size: 14px;
-    color: var(--text);
-    background: var(--surface);
-    padding: 10px 12px;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-sm);
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
-  }
-
-  textarea {
-    resize: vertical;
-    line-height: 1.6;
-  }
-
-  textarea:focus, input[type="text"]:focus, input[type="date"]:focus, select:focus {
-    outline: none;
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
-  }
-
-  /* Buttons */
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-    margin-top: 20px;
-  }
-
-  .actions-between {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-top: 24px;
-  }
-
-  button {
-    font: inherit;
-    font-size: 14px;
-    font-weight: 600;
-    padding: 10px 18px;
-    border-radius: var(--radius-sm);
-    border: 1px solid transparent;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    transition: all 0.15s ease;
-  }
-
-  button:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-  }
-
-  button.primary {
-    background: var(--primary);
-    color: #fff;
-  }
-
-  button.primary:hover:not(:disabled) { background: var(--primary-hover); }
-
-  button.alt {
-    background: var(--surface);
-    color: var(--text);
-    border-color: var(--border-strong);
-  }
-
-  button.alt:hover:not(:disabled) { background: var(--surface-subtle); }
-
-  button.sm {
-    font-size: 12px;
-    padding: 6px 12px;
-  }
-
-  button.xs {
-    font-size: 11px;
-    padding: 4px 9px;
-  }
-
-  /* Profile Selector Tabs */
-  .profile-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 16px;
-  }
-
-  .profile-tab {
-    font-size: 13px;
-    font-weight: 600;
-    padding: 7px 14px;
-    border-radius: var(--radius-sm);
-    background: var(--surface-subtle);
-    color: var(--text-muted);
-    border: 1px solid var(--border);
-  }
-
-  .profile-tab.active {
-    background: var(--primary);
-    color: #fff;
-    border-color: var(--primary);
-  }
-
-  /* Client & Auth Drawer */
-  .drawer-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(15, 23, 42, 0.35);
-    z-index: 40;
-    display: flex;
-    justify-content: flex-end;
-  }
-
-  .drawer-panel {
-    width: min(420px, 100%);
-    height: 100%;
-    background: var(--surface);
-    border-left: 1px solid var(--border);
-    padding: 24px;
-    overflow-y: auto;
-    box-shadow: var(--shadow-md);
-  }
-
-  .client-card {
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    padding: 12px;
-    margin-bottom: 10px;
-    background: var(--bg);
-  }
-
-  .client-card.active {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-  }
-
-  .saved-brief-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 8px 10px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: var(--surface);
-    margin-top: 6px;
-    font-size: 12px;
-  }
-
-  /* Sample & Quick-Pick Chips */
-  .samples {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 14px;
-  }
-
-  .samples-label {
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--text-faint);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-
-  .chip-btn {
-    font-size: 12px;
-    font-weight: 500;
-    padding: 5px 10px;
-    border-radius: 999px;
-    background: var(--surface-subtle);
-    color: var(--text-muted);
-    border: 1px solid var(--border);
-  }
-
-  .chip-btn:hover {
-    background: var(--border);
-    color: var(--text);
-  }
-
-  .chip-btn.active {
-    background: var(--primary);
-    color: #fff;
-    border-color: var(--primary);
-  }
-
-  .quick-picks {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    margin-top: 10px;
-  }
-
-  .date-inline {
-    width: auto !important;
-    padding: 4px 8px !important;
-    font-size: 12px !important;
-    border-radius: 999px !important;
-  }
-
-  /* Alert Banner with Redact Action */
-  .alert {
-    margin-top: 14px;
-    padding: 10px 14px;
-    border-radius: var(--radius-sm);
-    font-size: 13px;
-    font-weight: 500;
-    background: var(--unclear-bg);
-    color: var(--unclear-text);
-    border: 1px solid var(--unclear-border);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-  }
-
-  .alert.ok {
-    background: var(--confirmed-bg);
-    color: var(--confirmed-text);
-    border-color: var(--confirmed-border);
-  }
-
-  .alert.info {
-    background: var(--edited-bg);
-    color: var(--edited-text);
-    border-color: var(--edited-border);
-  }
-
-  .alert[hidden] { display: none !important; }
-
-  /* Status Tags */
-  .tag {
-    display: inline-flex;
-    align-items: center;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.03em;
-    padding: 3px 8px;
-    border-radius: 999px;
-    border: 1px solid transparent;
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
-
-  .CONFIRMED    { background: var(--confirmed-bg); color: var(--confirmed-text); border-color: var(--confirmed-border); }
-  .UNCLEAR      { background: var(--unclear-bg);   color: var(--unclear-text);   border-color: var(--unclear-border); }
-  .MISSING      { background: var(--missing-bg);   color: var(--missing-text);   border-color: var(--missing-border); }
-  .EDITED       { background: var(--edited-bg);    color: var(--edited-text);    border-color: var(--edited-border); }
-  .NEEDS_REVIEW { background: var(--review-bg);    color: var(--review-text);    border-color: var(--review-border); }
-
-  /* Screen 2 Split Pane */
-  .split-layout {
-    display: grid;
-    grid-template-columns: 390px 1fr;
-    gap: 24px;
-    align-items: start;
-  }
-
-  @media (max-width: 920px) {
-    .split-layout { grid-template-columns: 1fr; }
-  }
-
-  .sticky-pane {
-    position: sticky;
-    top: 84px;
-  }
-
-  @media (max-width: 920px) {
-    .sticky-pane { position: static; }
-  }
-
-  .pane-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 12px;
-  }
-
-  .pane-title {
-    font-size: 12px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--text-faint);
-  }
-
-  /* Readiness Meter */
-  .readiness-row {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    margin-bottom: 10px;
-  }
-
-  .score-num {
-    font-size: 28px;
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .score-max {
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--text-faint);
-  }
-
-  .rev-pill {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 11px;
-    font-weight: 700;
-    padding: 2px 8px;
-    border-radius: 6px;
-    background: var(--surface-subtle);
-    color: var(--text-muted);
-    border: 1px solid var(--border);
-  }
-
-  .meter-track {
-    width: 100%;
-    height: 8px;
-    background: var(--surface-subtle);
-    border-radius: 999px;
-    overflow: hidden;
-    margin-bottom: 10px;
-  }
-
-  .meter-fill {
-    height: 100%;
-    border-radius: 999px;
-    transition: width 0.25s ease, background-color 0.25s ease;
-  }
-
-  .gate-note {
-    font-size: 12px;
-    color: var(--text-muted);
-    margin: 0;
-  }
-
-  /* Highlighted Source & Reply Boxes */
-  .source-box {
-    font-size: 14px;
-    line-height: 1.7;
-    color: var(--text);
-    background: var(--surface-subtle);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    padding: 14px;
-    white-space: pre-wrap;
-    word-break: break-word;
-  }
-
-  .hl-CONFIRMED {
-    background: var(--confirmed-bg);
-    color: var(--confirmed-text);
-    border-bottom: 2px solid #10b981;
-    padding: 1px 3px;
-    border-radius: 4px;
-    font-weight: 500;
-  }
-
-  .hl-UNCLEAR {
-    background: var(--unclear-bg);
-    color: var(--unclear-text);
-    border-bottom: 2px solid #f59e0b;
-    padding: 1px 3px;
-    border-radius: 4px;
-    font-weight: 500;
-  }
-
-  .hl-NEEDS_REVIEW {
-    background: var(--review-bg);
-    color: var(--review-text);
-    border-bottom: 2px dashed #7c3aed;
-    padding: 1px 3px;
-    border-radius: 4px;
-    font-weight: 500;
-  }
-
-  .hl-contradiction {
-    background: var(--missing-bg);
-    color: var(--missing-text);
-    border-bottom: 2px solid #ef4444;
-    padding: 1px 3px;
-    border-radius: 4px;
-    font-weight: 600;
-  }
-
-  .hl-follow_on_gap {
-    background: var(--accent-soft);
-    color: var(--accent);
-    border-bottom: 2px solid var(--accent);
-    padding: 1px 3px;
-    border-radius: 4px;
-    font-weight: 600;
-  }
-
-  .hl-pulse {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-
-  /* Summary Bar */
-  .summary-bar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 16px;
-  }
-
-  /* Field Cards */
-  .field-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    padding: 16px;
-    margin-bottom: 12px;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
-  }
-
-  .field-card:hover {
-    border-color: var(--border-strong);
-    box-shadow: var(--shadow-sm);
-  }
-
-  .field-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 8px;
-  }
-
-  .field-top-left {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
-  .field-top label {
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--text);
-  }
-
-  .provenance-chip {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 11px;
-    color: var(--text-faint);
-    background: var(--surface-subtle);
-    border: 1px solid var(--border);
-    padding: 2px 7px;
-    border-radius: 5px;
-  }
-
-  .field-hint {
-    margin: 8px 0 0;
-    font-size: 12px;
-    color: var(--text-faint);
-  }
-
-  /* Rotating Number Bar for Pages / Screens (1 - 50+) */
-  .num-dial-wrap {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-top: 10px;
-    background: var(--surface-subtle);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 4px;
-  }
-
-  .dial-arrow {
-    width: 30px;
-    height: 30px;
-    padding: 0;
-    justify-content: center;
-    border-radius: 5px;
-    background: var(--surface);
-    color: var(--text);
-    border: 1px solid var(--border);
-    font-size: 15px;
-    line-height: 1;
-    flex-shrink: 0;
-  }
-
-  .dial-arrow:hover { background: var(--border); }
-
-  .num-dial-track {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scroll-behavior: smooth;
-    scrollbar-width: none;
-    padding: 2px 12px;
-    flex: 1;
-    -webkit-mask-image: linear-gradient(to right, transparent, black 18px, black calc(100% - 18px), transparent);
-    mask-image: linear-gradient(to right, transparent, black 18px, black calc(100% - 18px), transparent);
-  }
-
-  .num-dial-track::-webkit-scrollbar { display: none; }
-
-  .dial-num {
-    scroll-snap-align: center;
-    min-width: 34px;
-    height: 30px;
-    padding: 0 8px;
-    justify-content: center;
-    border-radius: 5px;
-    font-size: 13px;
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-    background: transparent;
-    color: var(--text-muted);
-    border: 1px solid transparent;
-    flex-shrink: 0;
-  }
-
-  .dial-num:hover {
-    background: var(--surface);
-    color: var(--text);
-  }
-
-  .dial-num.selected {
-    background: var(--primary);
-    color: #fff;
-    font-weight: 700;
-    box-shadow: var(--shadow-sm);
-  }
-
-  /* Answer-Aware Reconcile Drawer & Cards */
-  .reconcile-card {
-    margin-top: 20px;
-    border-color: #c7d2fe;
-    background: #fcfdff;
-  }
-
-  .reply-hl-wrap {
-    margin-top: 14px;
-  }
-
-  .rec-list {
-    display: grid;
-    gap: 10px;
-    margin-top: 14px;
-  }
-
-  .rec-item {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    padding: 14px;
-  }
-
-  .rec-item.contradiction { border-left: 4px solid #ef4444; }
-  .rec-item.follow_on_gap { border-left: 4px solid var(--accent); }
-  .rec-item.resolved { background: var(--bg); }
-
-  .rec-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 6px;
-  }
-
-  .rec-quote {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 12px;
-    background: var(--surface-subtle);
-    padding: 4px 8px;
-    border-radius: 4px;
-    color: var(--text);
-    display: inline-block;
-    margin: 6px 0;
-  }
-
-  .rec-rationale {
-    font-size: 13px;
-    color: var(--text-muted);
-    margin: 4px 0 8px;
-  }
-
-  .diff-box {
-    font-size: 12px;
-    background: var(--surface-subtle);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 8px 10px;
-    margin: 8px 0;
-    display: grid;
-    gap: 4px;
-  }
-
-  .diff-before { color: var(--missing-text); text-decoration: line-through; }
-  .diff-after  { color: var(--confirmed-text); font-weight: 600; }
-
-  /* Decision History */
-  .history-card {
-    margin-top: 16px;
-  }
-
-  .history-list {
-    display: grid;
-    gap: 8px;
-  }
-
-  .history-row {
-    font-size: 12px;
-    padding: 10px 12px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: var(--bg);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  /* Screen 3 Export Layout */
-  .export-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 24px;
-    align-items: start;
-  }
-
-  @media (max-width: 900px) {
-    .export-grid { grid-template-columns: 1fr; }
-  }
-
-  .check-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    margin-bottom: 8px;
-    transition: background-color 0.12s ease;
-  }
-
-  .check-row:hover { background: var(--bg); }
-
-  .check-row input[type="checkbox"] {
-    width: 16px;
-    height: 16px;
-    accent-color: var(--primary);
-    cursor: pointer;
-    flex-shrink: 0;
-  }
-
-  .check-content {
-    flex: 1;
-    min-width: 0;
-    font-size: 13px;
-  }
-
-  .check-title {
-    font-weight: 600;
-    color: var(--text);
-  }
-
-  .check-val-input {
-    margin-top: 4px;
-    padding: 5px 8px !important;
-    font-size: 13px !important;
-  }
-
-  .add-check-row {
-    display: flex;
-    gap: 8px;
-    margin-top: 12px;
-  }
-
-  .q-list {
-    display: grid;
-    gap: 8px;
-    margin-bottom: 14px;
-  }
-
-  .q-row {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    padding: 10px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    font-size: 13px;
-    cursor: pointer;
-  }
-
-  .q-row:hover { background: var(--bg); }
-
-  .q-row input[type="checkbox"] {
-    margin-top: 3px;
-    accent-color: var(--primary);
-  }
-
-  .q-score {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 11px;
-    font-weight: 700;
-    padding: 2px 6px;
-    border-radius: 4px;
-    background: var(--accent-soft);
-    color: var(--accent);
-    white-space: nowrap;
-  }
-
-  .status-msg {
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--confirmed-text);
-    margin: 10px 0 0;
-  }
-
-  /* Print / PDF Styles */
-  #print-report { display: none; }
-
-  @media print {
-    body { background: #fff; color: #000; }
-    .topbar, main, .drawer-backdrop { display: none !important; }
-    #print-report {
-      display: block !important;
-      padding: 24px;
-      font-family: Inter, -apple-system, sans-serif;
-    }
-    .pr-meta { font-size: 12px; color: #475569; margin-bottom: 16px; }
-    .pr-table { width: 100%; border-collapse: collapse; margin: 12px 0 20px; font-size: 13px; }
-    .pr-table th, .pr-table td { border: 1px solid #cbd5e1; padding: 8px; text-align: left; }
-    .pr-table th { background: #f1f5f9; }
-    .pr-quote { background: #f8fafc; border-left: 3px solid #0f172a; padding: 10px 12px; white-space: pre-wrap; font-size: 13px; }
-  }
-
-  [hidden] { display: none !important; }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BriefReady — Turn vague requests into clear, ready briefs</title>
+  <meta name="description" content="BriefReady is a client intake workspace for freelancers and studios. Turn vague client messages into claim-grounded briefs, spot gaps, reconcile replies, and export a clear checklist.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter+Tight:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
 
-<header class="topbar">
-  <div class="topbar-inner">
-    <div class="brand">
-      <div class="brand-mark">BR</div>
-      <span>BriefReady</span>
-      <span id="profile-badge" class="badge-env">Web / App Build</span>
-    </div>
-    <div class="top-right">
-      <nav class="stepper" aria-label="Workflow steps">
-        <button type="button" class="step-pill active" id="nav1" data-go="1">
-          <span class="step-num">1</span> Paste Request
-        </button>
-        <span class="step-sep">/</span>
-        <button type="button" class="step-pill" id="nav2" data-go="2">
-          <span class="step-num">2</span> Review &amp; Edit
-        </button>
-        <span class="step-sep">/</span>
-        <button type="button" class="step-pill" id="nav3" data-go="3">
-          <span class="step-num">3</span> Checklist &amp; Export
-        </button>
+  <header class="site-header" id="site-header">
+    <div class="header-inner">
+      <button class="brand" id="brand-btn" type="button" aria-label="BriefReady home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 12V3.5"/><path d="M12 12V3.5" transform="rotate(72 12 12)"/><path d="M12 12V3.5" transform="rotate(144 12 12)"/><path d="M12 12V3.5" transform="rotate(216 12 12)"/><path d="M12 12V3.5" transform="rotate(288 12 12)"/></svg>
+        </span>
+        <span class="brand-name">BriefReady<span class="brand-dot">.</span></span>
+      </button>
+
+      <nav class="public-nav" id="public-nav" aria-label="Main navigation">
+        <button class="nav-link" type="button" data-scroll="what">What it is</button>
+        <button class="nav-link" type="button" data-scroll="how">How it works</button>
+        <button class="nav-link" type="button" data-scroll="faq">FAQ</button>
       </nav>
-      <button type="button" id="auth-btn" class="alt xs">Sign in (Demo)</button>
-      <button type="button" id="clients-btn" class="alt xs" hidden>Clients (0)</button>
-      <button type="button" id="reset-draft-btn" class="alt xs" title="Clear saved draft">Reset draft</button>
+
+      <div class="public-actions" id="public-actions">
+        <button class="btn ghost sm" type="button" data-go="/login">Sign in</button>
+        <button class="btn primary sm" type="button" data-go="/login?mode=signup">Get started</button>
+      </div>
+
+      <nav class="app-nav" id="app-nav" aria-label="Workspace navigation" hidden>
+        <button class="nav-link" type="button" data-go="/dashboard">Dashboard</button>
+        <button class="nav-link" type="button" id="nav-new-brief">New brief</button>
+      </nav>
+      <div class="app-actions" id="app-actions" hidden>
+        <div class="user-chip" title="Signed in">
+          <span class="user-avatar" id="user-avatar" aria-hidden="true">D</span>
+          <span id="user-name">Demo</span>
+        </div>
+        <button class="btn ghost sm" type="button" id="sign-out-btn">Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- PUBLIC LANDING PAGE -->
+    <section class="view" id="view-landing">
+      <div class="hero">
+        <svg class="hero-wires" viewBox="0 0 1432 860" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <path d="M0 262H140V444H296"/>
+          <path d="M0 318H280V466H296V860"/>
+          <path class="pulse a" d="M0 500H86V452H1136"/>
+          <path class="pulse b" d="M0 556H114V510H1300V564H1432"/>
+          <path d="M0 618H120"/>
+          <path class="pulse c" d="M140 606V556H1280V622H1432"/>
+          <path class="pulse d" d="M1432 262H1290V444H1136"/>
+          <path d="M1432 318H1136V860"/>
+          <path d="M1340 452V500H1432"/>
+        </svg>
+
+        <div class="hero-stage">
+          <div class="hero-head">
+          <span class="hero-badge"><span class="hero-badge-mark" aria-hidden="true">✻</span>Client intake, without the guesswork</span>
+          <h1>
+            <span class="line"><span class="word" style="--d:.05s">Vague</span> <span class="word" style="--d:.13s">requests</span> <span class="word" style="--d:.21s">in.</span></span>
+            <span class="line"><span class="word word--accent" style="--d:.29s">Clear</span> <span class="word word--accent" style="--d:.37s">briefs</span> <span class="word" style="--d:.45s">out.</span></span>
+          </h1>
+          <p class="hero-lede">BriefReady is a workspace for freelancers and small studios. Paste a client email, chat, or notes. See what they actually asked for, what is missing, and what to ask next. Then share a clear brief and checklist.</p>
+          <div class="hero-actions">
+            <button class="btn primary lg" type="button" data-go="/login?mode=signup">Start a brief <span class="arrow" aria-hidden="true">→</span></button>
+            <button class="btn soft lg" type="button" data-scroll="how">See how it works</button>
+          </div>
+          <ul class="trust-row" aria-label="Product benefits">
+            <li>No credit card</li>
+            <li>English, Hindi &amp; Hinglish</li>
+            <li>Markdown &amp; PDF export</li>
+          </ul>
+          </div>
+        </div>
+
+        <div class="hero-board" aria-label="Example BriefReady brief preview">
+          <div class="preview-card">
+            <div class="preview-top">
+              <span class="preview-label">Client brief · Landing page</span>
+              <span class="preview-index">No. 01 / 08 details</span>
+            </div>
+            <div class="preview-score">
+              <div>
+                <span class="preview-score-label">Readiness</span>
+                <div><strong>78</strong> <span class="score-slash">/ 100</span></div>
+              </div>
+              <span class="tag UNCLEAR">Needs 2 answers</span>
+            </div>
+            <div class="preview-meter" aria-hidden="true"><i></i></div>
+            <div class="preview-rows">
+              <div class="preview-row">
+                <div class="preview-row-main"><span class="preview-num">01</span><div><b>Deliverable</b><small>“landing page”</small></div></div>
+                <span class="tag CONFIRMED">Confirmed</span>
+              </div>
+              <div class="preview-row">
+                <div class="preview-row-main"><span class="preview-num">02</span><div><b>Launch date</b><small>“soon”</small></div></div>
+                <span class="tag UNCLEAR">Unclear</span>
+              </div>
+              <div class="preview-row">
+                <div class="preview-row-main"><span class="preview-num">03</span><div><b>Budget</b><small>Not in the message</small></div></div>
+                <span class="tag MISSING">Missing</span>
+              </div>
+            </div>
+            <div class="preview-quote"><span>Ask next</span>“What launch date and budget should we plan around?”</div>
+          </div>
+
+          <div class="hero-side">
+            <div class="side-card">
+              <div class="side-head"><span>What the message says</span><span>02 / 08</span></div>
+              <p class="side-quote">“We need a clean landing page for our design studio. We want to launch soon.”</p>
+              <div class="side-meta"><span>Quote kept</span><span>Every claim sourced</span></div>
+            </div>
+            <div class="side-card side-card--dark">
+              <div class="side-head"><span>Next question</span><span>03</span></div>
+              <p class="side-question">What launch date and budget should we plan around?</p>
+              <span class="side-stamp">Every claim has a source</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section class="about-section" id="what" aria-labelledby="about-statement">
+        <div class="about-inner">
+          <span class="about-pill"><span class="about-pill-mark" aria-hidden="true">✻</span>About BriefReady</span>
+          <h2 class="about-statement" id="about-statement">
+            <span class="say-text">BriefReady </span><span class="about-tiles" aria-hidden="true"><i>✻</i><i>✻</i><i>✻</i></span><span class="say-text"> turns vague client messages into clear, ready briefs. Each detail keeps its source, open gaps stay open, and changed replies are flagged before they become surprises.</span>
+          </h2>
+          <div class="about-stats" id="about-stats" aria-label="BriefReady in numbers">
+            <div><b data-count="8">8</b><span>Project details checked in every brief</span></div>
+            <div><b data-count="3">3</b><span>Steps from a messy message to a clear plan</span></div>
+            <div><b data-count="2">2</b><span>Share formats: Markdown and PDF</span></div>
+          </div>
+        </div>
+        <div class="about-band" aria-hidden="true"><span>Extract</span><span>Reconcile</span><span>Export</span><span>Share</span></div>
+      </section>
+
+      <section class="section" id="capabilities" aria-labelledby="capabilities-title">
+        <div class="section-heading">
+          <span class="eyebrow">What BriefReady is</span>
+          <h2 id="capabilities-title">A clear brief, built from the client's own words.</h2>
+          <p>Most projects start with a short message and a lot of silent assumptions. BriefReady helps you separate facts from guesses before you price the work or promise a date.</p>
+        </div>
+        <div class="info-grid">
+          <article class="info-card blush">
+            <div class="info-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h11l3 3V19a.5.5 0 0 1-.5.5h-13A.5.5 0 0 1 5 19V4.5Z"/><path d="M8.5 9.5h6M8.5 13h6M8.5 16.5h3.5"/></svg>
+            </div>
+            <h3>Claim-grounded briefs</h3>
+            <p>Each detail keeps the exact client quote and its place in the message. If the text does not support a detail, it stays open as “To be confirmed”.</p>
+            <span class="card-foot">8 project slots · source offsets</span>
+          </article>
+          <article class="info-card butter">
+            <div class="info-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 0 1 12.8-5.3L19.5 9"/><path d="M19.5 4.5V9H15"/><path d="M19.5 12a7.5 7.5 0 0 1-12.8 5.3L4.5 15"/><path d="M4.5 19.5V15H9"/></svg>
+            </div>
+            <h3>Reply reconciliation</h3>
+            <p>When the client writes back, BriefReady checks the reply against the brief. It fills resolved gaps and flags changed dates, budgets, or new scope for your review.</p>
+            <span class="card-foot">Accept or dismiss each card</span>
+          </article>
+          <article class="info-card sage">
+            <div class="info-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3M6 6l2.1 2.1M15.9 15.9 18 18M18 6l-2.1 2.1M8.1 15.9 6 18"/><circle cx="12" cy="12" r="3.2"/></svg>
+            </div>
+            <h3>Readiness and next steps</h3>
+            <p>See a readiness score, a short list of what is still unclear, and prioritized questions for the client. Export the brief and checklist when you are ready to share.</p>
+            <span class="card-foot">Score · questions · export</span>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="how" aria-labelledby="how-title">
+        <div class="section-heading">
+          <span class="eyebrow">How it works</span>
+          <h2 id="how-title">From messy message to a kickoff you can trust.</h2>
+          <p>Sign in to open your dashboard. Pick a sample task or start a new brief. Every step below uses the same BriefReady API.</p>
+        </div>
+        <div class="steps-grid">
+          <article class="step-card">
+            <span class="step-num-badge">01</span>
+            <h3>Paste the request</h3>
+            <p>Use an email, chat message, or meeting notes. BriefReady checks for personal data before sending it for analysis.</p>
+            <span class="step-out">Output · saved brief</span>
+          </article>
+          <article class="step-card">
+            <span class="step-num-badge">02</span>
+            <h3>Review every claim</h3>
+            <p>Edit details, see the supporting quote, and keep missing items open. Save your changes to the brief.</p>
+            <span class="step-out">Output · verified details</span>
+          </article>
+          <article class="step-card">
+            <span class="step-num-badge">03</span>
+            <h3>Reconcile the reply</h3>
+            <p>Paste what the client says next. Accept useful updates and catch contradictions before they become surprises.</p>
+            <span class="step-out">Output · updated brief</span>
+          </article>
+          <article class="step-card">
+            <span class="step-num-badge">04</span>
+            <h3>Share the plan</h3>
+            <p>Copy prioritized questions, tick off deliverables, and export a Markdown file or a clean PDF.</p>
+            <span class="step-out">Output · client questions</span>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="faq" aria-labelledby="faq-title">
+        <div class="section-heading">
+          <span class="eyebrow">Good to know</span>
+          <h2 id="faq-title">Questions before you start.</h2>
+        </div>
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>Does BriefReady make up details when the client is vague?</summary>
+            <p>No. Missing slots stay “To be confirmed”. Unclear words such as “soon” or “modern” stay marked for follow-up. If the AI provider cannot be reached, the local demo uses rule-based extraction and says so in the workspace.</p>
+          </details>
+          <details class="faq-item">
+            <summary>What do I need to sign in?</summary>
+            <p>Use the demo account shown on the sign-in page, or create a local account with a name, email, and password. This demo keeps accounts in the running backend process, so they reset when the server restarts.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Where do my briefs go?</summary>
+            <p>Every brief, edit, reply check, and recommendation decision goes through the backend API. In local demo mode, briefs stay in server memory. When Firestore and OpenRouter are configured, the same API uses those services.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Can I share the result with a client?</summary>
+            <p>Yes. The checklist and export tab lets you copy the question packet, copy the whole brief, download Markdown, or print to PDF. The source message stays attached so the client can see where each detail came from.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="cta-band" aria-labelledby="cta-title">
+        <div>
+          <span class="eyebrow light">Ready when you are</span>
+          <h2 id="cta-title">Bring your next messy request into focus.</h2>
+          <p>Sign in, open the dashboard, and try a sample task. You will see the full flow from request to export.</p>
+        </div>
+        <div class="cta-actions">
+          <button class="btn pastel lg" type="button" data-go="/login?mode=signup">Create your workspace <span class="arrow" aria-hidden="true">→</span></button>
+          <button class="btn soft lg" type="button" data-go="/login">I already have an account</button>
+        </div>
+      </section>
+    </section>
+
+    <!-- SIGN IN / CREATE ACCOUNT -->
+    <section class="view" id="view-login" hidden>
+      <div class="login-shell">
+        <div class="login-art">
+          <span class="eyebrow">Your client workspace</span>
+          <h2>One clear place for every request.</h2>
+          <p>Sign in to open your dashboard, try sample tasks, and keep each brief connected to the backend.</p>
+          <ul class="check-list">
+            <li>Dashboard with sample tasks from the API</li>
+            <li>Saved briefs with readiness and status</li>
+            <li>Edits, reply checks, and exports in one flow</li>
+          </ul>
+          <div class="demo-creds">
+            <strong>Demo account</strong>
+            <code>demo@briefready.app</code> &nbsp;/&nbsp; <code>demo1234</code>
+          </div>
+        </div>
+
+        <div class="auth-card">
+          <div class="auth-tabs" role="tablist" aria-label="Account access">
+            <button class="auth-tab active" type="button" id="tab-signin" role="tab" aria-selected="true">Sign in</button>
+            <button class="auth-tab" type="button" id="tab-signup" role="tab" aria-selected="false">Create account</button>
+          </div>
+          <h1 id="auth-title">Welcome back</h1>
+          <p id="auth-subtitle">Open your dashboard and pick up where you left off.</p>
+
+          <form id="auth-form" novalidate>
+            <div class="field" id="name-field" hidden>
+              <label for="auth-name">Your name</label>
+              <input type="text" id="auth-name" name="name" autocomplete="name" placeholder="e.g. Nena Alvarez">
+            </div>
+            <div class="field">
+              <label for="auth-email">Email address</label>
+              <input type="text" id="auth-email" name="email" autocomplete="email" inputmode="email" placeholder="you@studio.com">
+            </div>
+            <div class="field">
+              <label for="auth-password">Password</label>
+              <input type="password" id="auth-password" name="password" autocomplete="current-password" placeholder="At least 8 characters">
+            </div>
+            <p class="form-error" id="auth-error" role="alert" hidden></p>
+            <button class="btn primary lg block" type="submit" id="auth-submit">Sign in <span class="arrow" aria-hidden="true">→</span></button>
+          </form>
+
+          <div class="auth-divider">or try it now</div>
+          <button class="btn pastel block" type="button" id="demo-fill">Use demo account</button>
+          <button class="text-btn auth-back" type="button" id="auth-back">← Back to home</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SIGNED-IN DASHBOARD -->
+    <section class="view" id="view-dashboard" hidden>
+      <div class="dash-head">
+        <div>
+          <span class="eyebrow">Your workspace</span>
+          <h1 id="dash-greeting">Welcome back.</h1>
+          <p class="subtitle" id="dash-sub">Pick a sample task or start with your own client message. Every brief here is backed by the BriefReady API.</p>
+        </div>
+        <button class="btn primary" type="button" id="dash-new-brief">+ New brief</button>
+      </div>
+
+      <div class="dash-error" id="dash-error" role="alert" hidden>
+        <span id="dash-error-text"></span>
+        <button class="btn soft xs" type="button" id="dash-retry-btn">Try again</button>
+      </div>
+
+      <div class="stats-grid" aria-label="Workspace summary">
+        <div class="stat-card blush">
+          <span class="stat-label">Your briefs</span>
+          <span class="stat-value" id="stat-total">0</span>
+          <span class="stat-note">Saved in this workspace</span>
+        </div>
+        <div class="stat-card butter">
+          <span class="stat-label">Average readiness</span>
+          <span class="stat-value" id="stat-score">—</span>
+          <span class="stat-note">Out of 100 across your briefs</span>
+        </div>
+        <div class="stat-card sage">
+          <span class="stat-label">Ready to share</span>
+          <span class="stat-value" id="stat-ready">0</span>
+          <span class="stat-note">Score of 75 or more, no critical gap</span>
+        </div>
+        <div class="stat-card sky">
+          <span class="stat-label">Open questions</span>
+          <span class="stat-value" id="stat-questions">0</span>
+          <span class="stat-note">Still waiting on the client</span>
+        </div>
+      </div>
+
+      <div class="dash-grid">
+        <section class="dash-panel" aria-labelledby="tasks-title">
+          <div class="section-head">
+            <div>
+              <span class="eyebrow">From the backend</span>
+              <h2 id="tasks-title">Sample tasks</h2>
+            </div>
+            <button class="text-btn" type="button" id="refresh-dash">Refresh</button>
+          </div>
+          <p class="panel-note">Each task starts a real brief through the API. Use them to try the full flow: review, reconcile a reply, and export the result.</p>
+          <div class="task-grid" id="task-list">
+            <div class="skeleton">Loading tasks from the backend…</div>
+          </div>
+        </section>
+
+        <aside class="dash-panel" aria-labelledby="recent-title">
+          <div class="section-head">
+            <div>
+              <span class="eyebrow">Saved work</span>
+              <h2 id="recent-title">Your briefs</h2>
+            </div>
+            <span class="count-badge" id="brief-count">0</span>
+          </div>
+          <div id="recent-briefs">
+            <div class="skeleton">Loading your briefs…</div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- BRIEF WORKSPACE -->
+    <section class="view" id="view-workspace" hidden>
+      <div class="workspace-top">
+        <div>
+          <button class="text-btn" type="button" data-go="/dashboard">← Dashboard</button>
+          <span class="eyebrow" id="brief-kicker">Brief workspace</span>
+          <h1 id="brief-title">Client brief</h1>
+          <p class="brief-meta" id="brief-meta"></p>
+        </div>
+        <div class="workspace-actions">
+          <button class="btn ghost sm" type="button" id="reload-brief">Reload brief</button>
+          <button class="btn soft sm" type="button" id="ws-new-brief">+ New brief</button>
+        </div>
+      </div>
+
+      <div class="notice" id="degraded-note" hidden></div>
+
+      <div class="tabs" role="tablist" aria-label="Brief steps">
+        <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-tab="brief">1. Brief</button>
+        <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="reply">2. Client reply <span class="tab-count" id="reply-count"></span></button>
+        <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="export">3. Checklist &amp; export</button>
+      </div>
+
+      <div class="tab-panel" id="tab-brief" role="tabpanel">
+        <div class="split-layout">
+          <aside class="sticky-pane">
+            <div class="card readiness-card">
+              <div class="pane-header">
+                <span class="pane-title">Brief readiness</span>
+                <span class="rev-pill" id="rev-pill">v1</span>
+              </div>
+              <div class="readiness-row">
+                <div><span class="score-num" id="score-val">0</span> <span class="score-max">/ 100</span></div>
+                <span class="tag MISSING" id="gate-badge">High risk</span>
+              </div>
+              <div class="meter-track"><div class="meter-fill" id="meter-fill" style="width:0%"></div></div>
+              <p class="gate-note" id="gate-note"></p>
+            </div>
+
+            <div class="card">
+              <div class="pane-header">
+                <span class="pane-title">Client message · source of truth</span>
+              </div>
+              <div class="source-box" id="source-box"></div>
+              <p class="hint">Highlighted phrases link to a detail. Click one to jump to its field.</p>
+            </div>
+
+            <div class="card" id="vague-card" hidden>
+              <div class="pane-header">
+                <span class="pane-title">Vague language to clarify</span>
+              </div>
+              <ul class="vague-list" id="vague-list"></ul>
+            </div>
+          </aside>
+
+          <div>
+            <div class="summary-bar" id="summary-bar"></div>
+            <div class="fields-head">
+              <h2>Extracted details</h2>
+              <span class="save-state" id="save-state">All changes saved</span>
+            </div>
+            <div id="fields"></div>
+            <div class="actions-between">
+              <button class="btn soft" type="button" id="save-items-btn" disabled>Save changes</button>
+              <button class="btn primary" type="button" id="next-reply-btn">Next: client reply <span class="arrow" aria-hidden="true">→</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="tab-reply" role="tabpanel" hidden>
+        <div class="reply-grid">
+          <div class="card reply-card">
+            <span class="eyebrow">Client reply</span>
+            <h2>What did the client say next?</h2>
+            <p class="panel-note">Paste a later email or message. BriefReady checks it against the saved brief and returns updates, gaps, and contradictions. Nothing changes in the brief until you accept a card.</p>
+            <label class="field-label" for="reply-input">Client reply text</label>
+            <textarea id="reply-input" rows="7" placeholder="Paste the client's reply here…"></textarea>
+            <div class="reply-tools">
+              <button class="btn soft sm" type="button" id="sample-reply-btn">Insert sample reply</button>
+              <button class="btn primary sm" type="button" id="reconcile-btn">Reconcile reply <span class="arrow" aria-hidden="true">→</span></button>
+            </div>
+            <p class="form-note" id="reply-status" role="status"></p>
+          </div>
+
+          <div class="card">
+            <div class="section-head">
+              <div>
+                <span class="eyebrow">From the reply check</span>
+                <h2>Recommendations</h2>
+              </div>
+              <span class="count-badge" id="rec-count">0</span>
+            </div>
+            <p class="hint" style="margin: -6px 0 14px;">Accept a card to apply it to the brief. Dismiss it to leave the brief unchanged.</p>
+            <div class="reply-highlight-wrap" id="reply-hl-wrap" hidden>
+              <div class="reply-box-head">
+                <span class="pane-title">Reply highlights</span>
+              </div>
+              <div class="source-box" id="reply-highlights"></div>
+            </div>
+            <div class="rec-list" id="rec-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="tab-export" role="tabpanel" hidden>
+        <div class="export-grid">
+          <div class="card">
+            <div class="section-head">
+              <div>
+                <span class="eyebrow">Local checklist</span>
+                <h2>Deliverables checklist</h2>
+              </div>
+              <span class="count-badge" id="check-count">0</span>
+            </div>
+            <p class="hint" style="margin: -6px 0 14px;">Tick items as you confirm them. Custom rows and ticks stay in this browser for this brief.</p>
+            <div id="checklist"></div>
+            <div class="add-check-row">
+              <input type="text" id="new-check-input" placeholder="Add a custom deliverable, e.g. Mobile QA pass" aria-label="New custom deliverable">
+              <button class="btn soft sm" type="button" id="add-check-btn">+ Add</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-head">
+              <div>
+                <span class="eyebrow">Priority = impact × dependency</span>
+                <h2>Client questions</h2>
+              </div>
+              <span class="count-badge" id="q-count">0</span>
+            </div>
+            <p class="hint" style="margin: -6px 0 14px;">Select the questions you want to send. Edit the wording and save it to the brief.</p>
+            <div class="q-list" id="q-list"></div>
+            <div class="q-save-row">
+              <button class="btn soft sm" type="button" id="save-questions-btn" disabled>Save question edits</button>
+              <span class="save-state" id="q-save-state">All changes saved</span>
+            </div>
+            <label class="field-label" for="qs">Question packet (you can edit this before copying)</label>
+            <textarea id="qs" rows="8"></textarea>
+            <div class="actions">
+              <button class="btn primary sm" type="button" id="copy-q">Copy questions</button>
+              <button class="btn soft sm" type="button" id="copy-brief">Copy whole brief</button>
+              <button class="btn soft sm" type="button" id="download">Download .md</button>
+              <button class="btn soft sm" type="button" id="export-pdf">Export PDF</button>
+            </div>
+            <p class="status-msg" id="msg" role="status"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <span class="brand-mark sm" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 12V3.5"/><path d="M12 12V3.5" transform="rotate(72 12 12)"/><path d="M12 12V3.5" transform="rotate(144 12 12)"/><path d="M12 12V3.5" transform="rotate(216 12 12)"/><path d="M12 12V3.5" transform="rotate(288 12 12)"/></svg>
+        </span>
+        <span class="brand-name">BriefReady<span class="brand-dot">.</span></span>
+      </div>
+      <p>Clear briefs, calmer kickoffs. Built for freelancers and small studios.</p>
+      <span class="footer-note">Client intake workspace · v2</span>
+    </div>
+  </footer>
+
+  <!-- NEW BRIEF MODAL -->
+  <div class="modal-backdrop" id="brief-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">New brief</span>
+          <h2 id="modal-title">Paste a client request</h2>
+          <p>Use an email, chat message, or meeting notes. BriefReady will extract the details and show what needs an answer.</p>
+        </div>
+        <button class="modal-close" type="button" id="modal-close" aria-label="Close new brief dialog">×</button>
+      </div>
+
+      <div class="sample-row">
+        <span class="sample-label">Try a sample</span>
+        <button class="chip-btn" type="button" data-brief-sample="Hey! We need a clean landing page for our design studio. We want to launch soon. Can you send a quote?">Vague landing page</button>
+        <button class="chip-btn" type="button" data-brief-sample="We need a simple web app with login and contact form, 5 pages, launching June 15. Budget is $3,500 on Vercel.">Changed client reply</button>
+        <button class="chip-btn" type="button" data-brief-sample="Hey! Need a clean landing page ASAP. Email sarah@acme.io or call +1 555 234 5678. Key: sk-proj-9f8a7b6c5d4e3f2a1b0c.">Contains personal data</button>
+      </div>
+
+      <label class="field-label" for="new-brief-text">Client request</label>
+      <textarea id="new-brief-text" rows="7" placeholder="e.g. We need a modern website quickly. Launch is in June. Budget is around $3,000."></textarea>
+
+      <div class="alert" id="modal-pii" hidden>
+        <span id="pii-text"></span>
+        <button class="btn soft xs" type="button" id="redact-pii-btn">Redact personal data</button>
+      </div>
+      <p class="form-error" id="modal-error" role="alert" hidden style="margin-top:10px;"></p>
+
+      <div class="modal-actions">
+        <button class="btn ghost" type="button" id="modal-cancel">Cancel</button>
+        <button class="btn primary" type="button" id="modal-analyse">Analyse request <span class="arrow" aria-hidden="true">→</span></button>
+      </div>
     </div>
   </div>
-</header>
 
-<!-- OPTIONAL CLIENT & DEMO AUTH DRAWER -->
-<div id="client-drawer" class="drawer-backdrop" hidden>
-  <div class="drawer-panel">
-    <div class="pane-header">
-      <h2>Client Directory &amp; Saved Briefs</h2>
-      <button type="button" id="close-drawer-btn" class="alt xs">Close</button>
-    </div>
-    <p id="auth-status" class="gate-note" style="margin-bottom: 14px;"></p>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <section id="print-report" aria-hidden="true"></section>
 
-    <p class="field-hint" style="margin:0 0 12px;">Demo only: any name is accepted. This is not real authentication.</p>
-
-    <div id="login-box" class="card" style="padding:14px; margin-bottom:14px;">
-      <label class="field-label" for="demo-email">Practitioner sign-in (optional)</label>
-      <input type="text" id="demo-email" value="nena@briefready.demo" placeholder="you@agency.com" style="margin-bottom:10px;">
-      <div class="actions" style="margin-top:0;">
-        <button type="button" id="demo-login-btn" class="primary sm">Demo Login (Judges)</button>
-      </div>
-    </div>
-
-    <div id="clients-box" hidden>
-      <div class="add-check-row" style="margin-bottom: 14px;">
-        <input type="text" id="new-client-name" placeholder="New client name (e.g., Acme Corp)">
-        <button type="button" id="add-client-btn" class="primary sm">+ Client</button>
-      </div>
-      <div id="clients-list"></div>
-    </div>
-  </div>
-</div>
-
-<main>
-  <!-- SCREEN 1: INTAKE -->
-  <section id="s1" class="narrow-wrap">
-    <h1>Paste your client's request</h1>
-    <p class="subtitle">Turn vague emails, DMs, or discovery notes (English, Hindi, or Hinglish) into a claim-grounded brief.</p>
-
-    <div class="card">
-      <label class="field-label">Project type profile</label>
-      <div class="profile-tabs" id="profile-tabs">
-        <button type="button" class="profile-tab active" data-profile="web">Web / App Build</button>
-        <button type="button" class="profile-tab" data-profile="mobile">Mobile App</button>
-        <button type="button" class="profile-tab" data-profile="ai">AI Tool</button>
-      </div>
-
-      <p id="profile-note" class="field-hint" style="margin:0 0 12px;" hidden>Press Analyse to use this project type. Your current brief stays as it is until then.</p>
-
-      <div class="samples">
-        <span class="samples-label">Try sample:</span>
-        <button type="button" class="chip-btn" data-sample="Build a modern website quickly">Canonical vague request</button>
-        <button type="button" class="chip-btn" data-sample="Hey! Need a clean landing page ASAP. Email sarah@acme.io or call +1 555 234 5678. Key: sk-proj-9f8a7b6c5d4e3f2a1b0c.">With PII &amp; API key</button>
-        <button type="button" class="chip-btn" data-sample="We need a simple web app with login and contact form, 5 pages, launching June 15. Budget is $3,500 on Vercel.">More complete brief</button>
-        <button type="button" class="chip-btn" data-sample="Build an unverified portal for our team quickly with 12 pages.">Needs Review (simulated)</button>
-        <button type="button" class="chip-btn" data-sample="हमें एक आधुनिक वेबसाइट जल्दी चाहिए, 5 पेज और संपर्क फॉर्म के साथ।">Hindi (हिन्दी)</button>
-        <button type="button" class="chip-btn" data-sample="Ek modern mobile app chahiye jaldi, iOS aur Android ke liye, 8 screens with login.">Hinglish</button>
-      </div>
-
-      <label class="field-label" for="req">Email, chat message, or meeting notes</label>
-      <textarea id="req" rows="7">Build a modern website quickly</textarea>
-
-      <div id="lang-box" class="alert info" hidden></div>
-
-      <div id="warn-box" class="alert" role="alert" hidden>
-        <span id="warn-text"></span>
-        <button type="button" id="redact-btn" class="alt sm" hidden>Redact PII &amp; Keys</button>
-      </div>
-
-      <div class="actions">
-        <button type="button" class="primary" id="analyse">Analyse Request &rarr;</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- SCREEN 2: SPLIT-PANE REVIEW -->
-  <section id="s2" hidden>
-    <div class="actions-between" style="margin-top:0; margin-bottom:12px;">
-      <div>
-        <h1>Review &amp; edit brief</h1>
-        <p class="subtitle" style="margin-bottom:0;">Verify extracted claims against the client's exact wording. Unresolved slots stay locked as "To be confirmed".</p>
-      </div>
-      <button type="button" id="save-to-client-btn" class="alt sm" hidden>Save to client</button>
-    </div>
-
-    <div class="split-layout">
-      <aside class="sticky-pane">
-        <div class="card">
-          <div class="pane-header">
-            <span class="pane-title">Brief Readiness</span>
-            <span id="rev-pill" class="rev-pill">v1</span>
-          </div>
-          <div class="readiness-row">
-            <div><span id="score-val" class="score-num">0</span> <span class="score-max">/ 100</span></div>
-            <span id="gate-badge" class="tag MISSING">High Risk</span>
-          </div>
-          <div class="meter-track">
-            <div id="meter-fill" class="meter-fill" style="width: 0%;"></div>
-          </div>
-          <p id="gate-note" class="gate-note"></p>
-        </div>
-
-        <div class="card">
-          <div class="pane-header">
-            <span class="pane-title">Client's Message (Immutable)</span>
-          </div>
-          <div id="source" class="source-box"></div>
-        </div>
-      </aside>
-
-      <div>
-        <div id="summary-bar" class="summary-bar"></div>
-        <div id="fields"></div>
-
-        <!-- ANSWER-AWARE RECONCILE DRAWER -->
-        <div class="card reconcile-card">
-          <div class="pane-header">
-            <span class="pane-title">Client Reply &rarr; Answer-Aware Reconcile</span>
-            <button type="button" id="sample-reply-btn" class="chip-btn">Try sample reply</button>
-          </div>
-          <label class="field-label" for="reply-input">Paste client's reply to detect follow-on gaps &amp; contradictions</label>
-          <textarea id="reply-input" rows="3" placeholder="e.g., We need user login and Stripe checkout. There is no rush, launching August 20 is fine. Budget is $4,000."></textarea>
-          <div class="actions" style="margin-top: 12px;">
-            <button type="button" id="reconcile-btn" class="primary sm">Reconcile Reply</button>
-          </div>
-
-          <div id="reply-hl-wrap" class="reply-hl-wrap" hidden>
-            <span class="pane-title" style="display:block;margin-bottom:6px;">Highlighted Reply Triggers</span>
-            <div id="reply-highlights" class="source-box"></div>
-          </div>
-
-          <div id="rec-list" class="rec-list"></div>
-        </div>
-
-        <!-- HISTORY OF ACCEPTED & DISMISSED CARDS -->
-        <div id="history-card" class="card history-card" hidden>
-          <div class="pane-header">
-            <span class="pane-title">Revision &amp; Decision History</span>
-          </div>
-          <div id="history-list" class="history-list"></div>
-        </div>
-
-        <div class="actions-between">
-          <button type="button" class="alt" data-go="1">&larr; Back to paste</button>
-          <button type="button" class="primary" data-go="3">Checklist &amp; export &rarr;</button>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- SCREEN 3: CHECKLIST & EXPORT -->
-  <section id="s3" hidden>
-    <h1>Deliverables checklist &amp; client questions</h1>
-    <p class="subtitle">Edit or add deliverables, toggle prioritized questions, and export as Markdown or PDF.</p>
-
-    <div class="export-grid">
-      <div class="card">
-        <div class="pane-header">
-          <h2>Deliverables checklist</h2>
-        </div>
-        <div id="checklist"></div>
-        <div class="add-check-row">
-          <input type="text" id="new-check-input" placeholder="Add custom deliverable (e.g., Mobile responsiveness QA)">
-          <button type="button" id="add-check-btn" class="alt sm">+ Add</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="pane-header">
-          <h2>Prioritized client questions</h2>
-          <span class="pane-title">Priority = Impact &times; Depth</span>
-        </div>
-        <div id="q-toggles" class="q-list"></div>
-        <label class="field-label" for="qs">Editable question packet</label>
-        <textarea id="qs" rows="8"></textarea>
-        <div class="actions">
-          <button type="button" class="primary" id="copy">Copy questions</button>
-          <button type="button" class="alt" id="copy-brief">Copy whole brief</button>
-          <button type="button" class="alt" id="download">Download .md</button>
-          <button type="button" class="alt" id="export-pdf">Export PDF</button>
-        </div>
-        <p id="msg" class="status-msg" role="status"></p>
-      </div>
-    </div>
-
-    <div class="actions">
-      <button type="button" class="alt" data-go="2">&larr; Back to brief</button>
-    </div>
-  </section>
-</main>
-
-<!-- PRINT / PDF REPORT TEMPLATE -->
-<section id="print-report"></section>
-
-<script>
-const DRAFT_KEY = 'briefready_practice_draft_v3';
-const AUTH_KEY  = 'briefready_demo_auth_v1';
-try { localStorage.removeItem('briefready_practice_draft_v1'); localStorage.removeItem('briefready_practice_draft_v2'); } catch {}
-
-const MONEY = String.raw`(?:₹|\$|\brs\.?|\binr\b)\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:lakhs?\b|lac\b|लाख)|k\b)?`;
-const BUDGET = new RegExp(String.raw`((?:\bbudget\b|बजट)[^.\n]{0,20}?${MONEY}|${MONEY}\s+(?:budget\b|बजट))`, 'i');
-
-const PROFILES = {
-  web: {
-    label: 'Web / App Build',
-    dialField: 'Pages',
-    dialUnit: 'page',
-    rules: [
-      {name:'Deliverable', weight:15, impact:5, depth:5, find:/(\b(website|web app|app|landing page|dashboard|unverified portal)\b|वेबसाइट|ऐप|पोर्टल|डैशबोर्ड)/i, status:'CONFIRMED', q:'What exactly should we build (website, web app, something else)?'},
-      {name:'Style', alpha:2, weight:10, impact:3, depth:2, find:/(\b(modern|simple|clean|sleek|professional)\b|आधुनिक|सरल|साफ|प्रोफेशनल)/i, status:'UNCLEAR', q:'What style do you have in mind? Any example sites?'},
-      {name:'Timeline', alpha:3, weight:15, impact:4, depth:4, find:/(\b(quickly|soon|asap|urgent(ly)?|fast|jaldi|turant|june \d+|july \d+|august \d+)\b|जल्दी|तुरंत|शीघ्र|जल्द)/i, status:'UNCLEAR', q:'What launch date do you have in mind?'},
-      {name:'Pages', weight:15, impact:5, depth:4, find:/(\d+\s*(?:pages?|पेज|पृष्ठ))/i, status:'CONFIRMED', q:'How many pages do you expect at launch?'},
-      {name:'Core features', weight:20, impact:5, depth:5, find:/(\b(login|contact form|payments|booking|cms)\b|लॉगिन|संपर्क फॉर्म|पेमेंट|बुकिंग)/i, status:'CONFIRMED', q:'What must it do (contact form, login, payments)?'},
-      {name:'Content and images', weight:10, impact:4, depth:3, q:'Who provides the text, images and logo?'},
-      {name:'Budget and hosting', weight:10, impact:5, depth:3, critical:true, find:BUDGET, status:'CONFIRMED', q:'What is your budget, and do you have hosting?'},
-      {name:'Definition of done', weight:5, impact:4, depth:3, critical:true, q:'How will you decide the work is finished?'}
-    ],
-    quickPicks: {
-      'Core features': {mode: 'multi', options: ['Contact form', 'User login', 'Payments', 'CMS / Blog', 'Booking', 'Analytics']},
-      'Timeline': {mode: 'single', date: true, options: ['2 weeks', '1 month', '6-8 weeks', 'Q2 launch']},
-      'Budget and hosting': {mode: 'multi', options: ['<$1k', '$1k-$5k', '$5k-$15k', '$15k+', 'Vercel', 'Netlify', 'AWS']}
-    }
-  },
-  mobile: {
-    label: 'Mobile App',
-    dialField: 'Screens',
-    dialUnit: 'screen',
-    rules: [
-      {name:'Deliverable', weight:15, impact:5, depth:5, find:/(\b(mobile app|ios app|android app|app|prototype)\b|मोबाइल ऐप|ऐप)/i, status:'CONFIRMED', q:'Is this a native iOS/Android app or cross-platform (React Native/Flutter)?'},
-      {name:'Platform', weight:15, impact:5, depth:4, find:/\b(ios|android|react native|flutter)\b/i, status:'CONFIRMED', q:'Which platforms must be supported at launch (iOS, Android, both)?'},
-      {name:'Style', alpha:2, weight:10, impact:3, depth:2, find:/(\b(modern|simple|clean|minimal|sleek)\b|आधुनिक|सरल|साफ)/i, status:'UNCLEAR', q:'What visual style or reference apps do you have in mind?'},
-      {name:'Timeline', alpha:3, weight:10, impact:4, depth:4, find:/(\b(quickly|soon|asap|jaldi|turant|june \d+|july \d+|august \d+)\b|जल्दी|तुरंत)/i, status:'UNCLEAR', q:'What target App Store / Play Store launch date do you have in mind?'},
-      {name:'Screens', weight:15, impact:5, depth:4, find:/(\d+\s*(?:screens?|pages?|स्क्रीन|पेज))/i, status:'CONFIRMED', q:'Roughly how many screens are needed in v1?'},
-      {name:'Core features', weight:20, impact:5, depth:5, find:/(\b(login|push notifications|offline|payments|camera|gps|maps)\b|लॉगिन|पेमेंट)/i, status:'CONFIRMED', q:'Which core mobile features are required (auth, push, offline, payments)?'},
-      {name:'Budget and backend', weight:10, impact:5, depth:3, critical:true, find:BUDGET, status:'CONFIRMED', q:'What is your budget, and do you have an existing API/backend?'},
-      {name:'Definition of done', weight:5, impact:4, depth:3, critical:true, q:'Does done mean TestFlight/APK handoff or full App Store review approval?'}
-    ],
-    quickPicks: {
-      'Platform': {mode: 'multi', options: ['iOS', 'Android', 'React Native', 'Flutter']},
-      'Core features': {mode: 'multi', options: ['User login', 'Push notifications', 'Offline mode', 'In-app payments', 'Camera / Media']},
-      'Timeline': {mode: 'single', date: true, options: ['4 weeks', '8 weeks', '3 months']},
-      'Budget and backend': {mode: 'multi', options: ['$2k-$5k', '$5k-$15k', '$15k+', 'Firebase', 'Supabase', 'Custom API']}
-    }
-  },
-  ai: {
-    label: 'AI Tool',
-    dialField: 'Workflows',
-    dialUnit: 'workflow',
-    rules: [
-      {name:'Deliverable', weight:15, impact:5, depth:5, find:/(\b(ai tool|chatbot|agent|copilot|rag|summarizer|web app)\b|एआई टूल|चैटबॉट)/i, status:'CONFIRMED', q:'What type of AI tool are we building (chat assistant, document analyzer, automation)?'},
-      {name:'Model & Provider', weight:15, impact:5, depth:4, find:/\b(openai|gpt|claude|gemini|openrouter|llama|local model)\b/i, status:'CONFIRMED', q:'Which LLM provider or model constraints apply (OpenRouter, Gemini, OpenAI, local)?'},
-      {name:'Data & Knowledge', weight:15, impact:5, depth:5, find:/\b(pdf|docs|notion|database|rag|csv|knowledge base)\b/i, status:'CONFIRMED', q:'What data sources must the AI read, and who owns data privacy/PII rules?'},
-      {name:'Workflows', weight:10, impact:4, depth:3, find:/(\d+\s*(?:workflows?|prompts?|tools?))/i, status:'CONFIRMED', q:'How many distinct AI workflows or prompt pipelines are in scope?'},
-      {name:'Guardrails & Eval', alpha:2, weight:15, impact:5, depth:4, find:/\b(accurate|hallucination|citations|verified|human review)\b/i, status:'UNCLEAR', q:'How will hallucinations be prevented (citations, human approval, fallback)?'},
-      {name:'Timeline', alpha:3, weight:15, impact:4, depth:4, find:/(\b(quickly|soon|asap|jaldi|turant|june \d+|july \d+|august \d+)\b|जल्दी|तुरंत)/i, status:'UNCLEAR', q:'What target pilot or launch date do you have in mind?'},
-      {name:'Budget and API hosting', weight:10, impact:5, depth:3, critical:true, find:BUDGET, status:'CONFIRMED', q:'What is your build budget and monthly LLM API spend cap?'},
-      {name:'Definition of done', weight:5, impact:4, depth:3, critical:true, q:'What accuracy benchmark or acceptance test defines "ready to launch"?'}
-    ],
-    quickPicks: {
-      'Model & Provider': {mode: 'multi', options: ['OpenRouter', 'Gemini API', 'OpenAI', 'Claude', 'Local / Ollama']},
-      'Data & Knowledge': {mode: 'multi', options: ['PDF / Docs', 'SQL / Postgres', 'Vector RAG', 'Web Search', 'No external data']},
-      'Guardrails & Eval': {mode: 'multi', options: ['Source citations', 'Human-in-the-loop', 'JSON schema lock', 'Golden test suite']},
-      'Budget and API hosting': {mode: 'multi', options: ['$1k-$5k', '$5k-$15k', '$15k+', 'Vercel + Express']}
-    }
-  }
-};
-
-const PII_EMAIL = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
-const PII_PHONE = /\+?\b(?!\d{4}-\d{2}-\d{2}\b)\d[\d\s-]{8,}\d/g;
-const PII_KEY   = /\b(?:sk-[A-Za-z0-9_-]{8,}|AIza[0-9A-Za-z_-]{10,}|ghp_[A-Za-z0-9]{10,}|xoxb-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{12,}|(?:api[_-]?key|secret|token)\s*[:=]\s*['"]?[A-Za-z0-9_-]{8,}['"]?)\b/gi;
-
-let currentProfile = 'web';   // profile of the analysed brief
-let selectedProfile = 'web';  // tab chosen for the next analysis
-let fields = [];
-let followOnQuestions = [];
-let customChecklist = [];
-let decisionHistory = [];
-let recs = [];
-let lastReply = '';
-let currentStep = 1;
-let hasAnalysed = false;
-let revision = 1;
-let analysedText = '';
-
-// Optional Demo Auth & Client Directory state
-let authState = {
-  loggedIn: false,
-  user: 'nena@briefready.demo',
-  activeClientId: 'c1',
-  clients: [
-    {id: 'c1', name: 'Acme Studio', briefs: []},
-    {id: 'c2', name: 'FinPay Startup', briefs: []}
-  ]
-};
-
-const $ = id => document.getElementById(id);
-const activeProfile = () => PROFILES[currentProfile] || PROFILES.web;
-
-function make(tag, text, cls){
-  const el = document.createElement(tag);
-  if (text) el.textContent = text;
-  if (cls) el.className = cls;
-  return el;
-}
-
-const isBudgetField = name => /budget/i.test(name);
-const statusFor = (name, value) =>
-  !value.trim() || (isBudgetField(name) && !/\d/.test(value)) ? 'MISSING' : 'EDITED';
-
-const tagClass = status => status === 'NEEDS REVIEW' ? 'NEEDS_REVIEW' : status;
-
-const redact = text => text
-  .replace(PII_EMAIL, '[REDACTED_EMAIL]')
-  .replace(PII_PHONE, '[REDACTED_PHONE]')
-  .replace(PII_KEY, '[REDACTED_SECRET]');
-
-// Redaction changes text length, so move or drop each highlight position
-function redactedFields(){
-  const clean = redact(analysedText);
-  return fields.map(f => {
-    const copy = {...f, value: redact(f.value)};
-    if (f.matchIndex === undefined) return copy;
-    const match = analysedText.slice(f.matchIndex, f.matchIndex + f.matchLen);
-    const start = redact(analysedText.slice(0, f.matchIndex)).length;
-    if (clean.slice(start, start + f.matchLen) === match) copy.matchIndex = start;
-    else { delete copy.matchIndex; delete copy.matchLen; }
-    return copy;
-  });
-}
-
-function saveAuth(){
-  // Everything except the demo sign-in name is redacted before it is stored
-  try {
-    localStorage.setItem(AUTH_KEY, JSON.stringify(authState,
-      (key, v) => typeof v === 'string' && key !== 'user' ? redact(v) : v));
-  } catch {}
-}
-
-function saveDraft(){
-  try {
-    if (!hasAnalysed || redact(analysedText) !== analysedText) {
-      localStorage.removeItem(DRAFT_KEY);
-      return;
-    }
-    localStorage.setItem(DRAFT_KEY, JSON.stringify({
-      currentProfile,
-      req: analysedText,
-      replyInput: $('reply-input').value,
-      analysedText, fields, followOnQuestions, customChecklist, decisionHistory,
-      recs, lastReply, currentStep, hasAnalysed, revision
-    }, (key, v) => typeof v === 'string' ? redact(v) : v));
-  } catch {}
-}
-
-function show(n){
-  if (n > 1 && !hasAnalysed) return;
-  currentStep = n;
-  [1,2,3].forEach(i => {
-    $('s'+i).hidden = i !== n;
-    const pill = $('nav'+i);
-    pill.classList.toggle('active', i === n);
-    pill.classList.toggle('done', i < n || (hasAnalysed && i !== n));
-    pill.classList.toggle('clickable', i === 1 || hasAnalysed);
-  });
-  if (n === 2) { renderSourceHighlights(analysedText); drawFields(); updateReadiness(); }
-  if (n === 3) buildExport();
-  saveDraft();
-  window.scrollTo({top: 0, behavior: 'smooth'});
-}
-
-function checkLanguage(text){
-  const hasDevanagari = /[\u0900-\u097F]/.test(text);
-  const hasHinglish = /\b(chahiye|jaldi|aur|ke liye|karna|banana)\b/i.test(text);
-  const box = $('lang-box');
-  if (hasDevanagari || hasHinglish) {
-    box.hidden = false;
-    box.textContent = hasDevanagari
-      ? 'Language detected: Hindi (Devanagari). Multilingual extraction rules enabled.'
-      : 'Language detected: Hinglish / Multilingual. Multilingual extraction rules enabled.';
-  } else {
-    box.hidden = true;
-  }
-}
-
-function checkPII(text){
-  checkLanguage(text);
-  const hasEmail = new RegExp(PII_EMAIL.source).test(text);
-  const hasPhone = new RegExp(PII_PHONE.source).test(text);
-  const hasKey   = new RegExp(PII_KEY.source, 'i').test(text);
-  const box = $('warn-box');
-  if (!hasEmail && !hasPhone && !hasKey) {
-    box.hidden = true;
-    return;
-  }
-  const found = [hasEmail && 'email', hasPhone && 'phone number', hasKey && 'API key/secret'].filter(Boolean).join(', ');
-  box.hidden = false;
-  box.className = 'alert';
-  $('warn-text').textContent = `Privacy notice: Detected ${found}. Redact before calling an external LLM. Your draft is not saved until you do.`;
-  $('redact-btn').hidden = false;
-}
-
-$('redact-btn').addEventListener('click', () => {
-  const cleaned = redact($('req').value);
-  $('req').value = cleaned;
-  $('warn-box').className = 'alert ok';
-  $('warn-text').textContent = 'PII & API keys redacted. Canonical post-redaction text is ready.';
-  $('redact-btn').hidden = true;
-  saveDraft();
-});
-
-function renderSourceHighlights(text){
-  const container = $('source');
-  const matches = [];
-  fields.forEach((f, idx) => {
-    if (f.matchIndex !== undefined && f.matchLen) {
-      matches.push({start: f.matchIndex, end: f.matchIndex + f.matchLen, status: f.status, idx});
-    }
-  });
-  matches.sort((a, b) => a.start - b.start);
-
-  const nodes = [];
-  let cursor = 0;
-  matches.forEach(m => {
-    if (m.start < cursor) return;
-    if (m.start > cursor) nodes.push(document.createTextNode(text.slice(cursor, m.start)));
-    const span = make('span', text.slice(m.start, m.end), 'hl-' + tagClass(m.status));
-    span.dataset.fieldIdx = m.idx;
-    nodes.push(span);
-    cursor = m.end;
-  });
-  if (cursor < text.length) nodes.push(document.createTextNode(text.slice(cursor)));
-  container.replaceChildren(...nodes);
-}
-
-function renderReplyHighlights(replyText, cards){
-  const wrap = $('reply-hl-wrap');
-  const box = $('reply-highlights');
-  if (!cards.length) {
-    wrap.hidden = true;
-    return;
-  }
-  wrap.hidden = false;
-  const spans = [];
-  cards.forEach((c, idx) => {
-    const start = replyText.toLowerCase().indexOf(c.quote.toLowerCase());
-    if (start >= 0) {
-      spans.push({start, end: start + c.quote.length, type: c.type, idx});
-    }
-  });
-  spans.sort((a, b) => a.start - b.start);
-
-  const nodes = [];
-  let cursor = 0;
-  spans.forEach(s => {
-    if (s.start < cursor) return;
-    if (s.start > cursor) nodes.push(document.createTextNode(replyText.slice(cursor, s.start)));
-    const el = make('span', replyText.slice(s.start, s.end), 'hl-' + s.type);
-    el.dataset.recIdx = s.idx;
-    nodes.push(el);
-    cursor = s.end;
-  });
-  if (cursor < replyText.length) nodes.push(document.createTextNode(replyText.slice(cursor)));
-  box.replaceChildren(...nodes);
-}
-
-function renderHistory(){
-  const card = $('history-card');
-  const list = $('history-list');
-  if (!decisionHistory.length) {
-    card.hidden = true;
-    return;
-  }
-  card.hidden = false;
-  list.replaceChildren(...decisionHistory.map(h => {
-    const row = make('div', '', 'history-row');
-    const left = make('div', '');
-    left.append(
-      make('span', `v${h.rev} `, 'rev-pill'),
-      document.createTextNode(` ${h.title} — "${h.quote}"`),
-      h.diffSummary ? make('div', h.diffSummary, 'field-hint') : document.createTextNode('')
-    );
-    const badge = make('span', h.action, 'tag ' + (h.action === 'Accepted' ? 'CONFIRMED' : 'MISSING'));
-    row.append(left, badge);
-    return row;
-  }));
-}
-
-function computeScore(){
-  const rules = activeProfile().rules;
-  const scoreMap = {CONFIRMED: 1, EDITED: 1, UNCLEAR: 0.5, 'NEEDS REVIEW': 0.25, MISSING: 0};
-  const totalWeight = rules.reduce((acc, r) => acc + r.weight, 0);
-  const earned = fields.reduce((acc, f, i) => acc + (rules[i]?.weight || 0) * (scoreMap[f.status] || 0), 0);
-  const vaguePenalty = fields.reduce((acc, f, i) => acc + (f.status === 'UNCLEAR' ? 2.5 * (rules[i]?.alpha || 0) : 0), 0);
-  return Math.max(0, Math.round((earned / totalWeight) * 100 - vaguePenalty));
-}
-
-function updateReadiness(){
-  const rules = activeProfile().rules;
-  const score = computeScore();
-  const missingCritical = fields.some((f, i) => rules[i]?.critical && f.status === 'MISSING');
-  $('score-val').textContent = score;
-  $('rev-pill').textContent = 'v' + revision;
-
-  const fill = $('meter-fill');
-  fill.style.width = score + '%';
-
-  const badge = $('gate-badge');
-  const note = $('gate-note');
-
-  if (score >= 75 && !missingCritical) {
-    fill.style.backgroundColor = '#10b981';
-    badge.textContent = 'Ready for Kickoff';
-    badge.className = 'tag CONFIRMED';
-    note.textContent = 'All critical slots resolved and readiness threshold met.';
-  } else if (score >= 40) {
-    fill.style.backgroundColor = '#f59e0b';
-    badge.textContent = missingCritical ? 'Needs Clarification (Critical Gaps)' : 'Needs Clarification';
-    badge.className = 'tag UNCLEAR';
-    note.textContent = missingCritical
-      ? 'Critical-slot gate active: Budget or Definition of Done is still missing.'
-      : 'Resolve unclear or unverified items before quoting.';
-  } else {
-    fill.style.backgroundColor = '#ef4444';
-    badge.textContent = 'High Scope Risk';
-    badge.className = 'tag MISSING';
-    note.textContent = 'Too many unconfirmed details. Send clarification questions first.';
-  }
-
-  const counts = {CONFIRMED:0, UNCLEAR:0, 'NEEDS REVIEW':0, MISSING:0, EDITED:0};
-  fields.forEach(f => counts[f.status] = (counts[f.status] || 0) + 1);
-  const bar = $('summary-bar');
-  bar.replaceChildren(
-    ...Object.entries(counts)
-      .filter(([,c]) => c > 0)
-      .map(([k, c]) => make('span', `${c} ${k}`, `tag ${tagClass(k)}`))
-  );
-  saveDraft();
-}
-
-function showProfile(){
-  $('profile-badge').textContent = PROFILES[hasAnalysed ? currentProfile : selectedProfile].label;
-  document.querySelectorAll('.profile-tab').forEach(b => b.classList.toggle('active', b.dataset.profile === selectedProfile));
-  $('profile-note').hidden = !hasAnalysed || selectedProfile === currentProfile;
-}
-
-function selectProfile(key){
-  selectedProfile = PROFILES[key] ? key : 'web';
-  showProfile();
-}
-
-function setProfile(key){
-  currentProfile = PROFILES[key] ? key : 'web';
-  selectedProfile = currentProfile;
-  showProfile();
-}
-
-document.querySelectorAll('.profile-tab').forEach(btn => {
-  btn.addEventListener('click', () => selectProfile(btn.dataset.profile));
-});
-
-function analyse(){
-  const text = $('req').value.trim();
-  if (!text) {
-    $('warn-box').hidden = false;
-    $('warn-box').className = 'alert';
-    $('warn-text').textContent = 'Paste a client request first.';
-    $('redact-btn').hidden = true;
-    return;
-  }
-  checkPII(text);
-  analysedText = text;
-
-  currentProfile = selectedProfile;
-  fields = activeProfile().rules.map(r => {
-    const m = r.find && text.match(r.find);
-    if (!m) return {name:r.name, value:'', status:'MISSING', q:r.q, impact:r.impact, depth:r.depth};
-    const isUnverifiedDemo = /unverified portal/i.test(m[0]);
-    return {
-      name: r.name,
-      value: m[0],
-      status: isUnverifiedDemo ? 'NEEDS REVIEW' : r.status,
-      q: r.q,
-      impact: r.impact,
-      depth: r.depth,
-      matchIndex: m.index,
-      matchLen: m[0].length
-    };
-  });
-
-  followOnQuestions = [];
-  decisionHistory = [];
-  recs = [];
-  lastReply = '';
-  revision = 1;
-  hasAnalysed = true;
-  setProfile(selectedProfile);
-  $('reply-input').value = '';
-  $('rec-list').replaceChildren();
-  $('reply-hl-wrap').hidden = true;
-  renderSourceHighlights(text);
-  drawFields();
-  renderHistory();
-  updateReadiness();
-  show(2);
-}
-
-function buildPagesDial(f, input, tag, unit){
-  const wrap = make('div', '', 'num-dial-wrap');
-  const prev = make('button', '‹', 'dial-arrow');
-  prev.type = 'button';
-  prev.setAttribute('aria-label', 'Decrease ' + unit);
-
-  const track = make('div', '', 'num-dial-track');
-  const next = make('button', '›', 'dial-arrow');
-  next.type = 'button';
-  next.setAttribute('aria-label', 'Increase ' + unit);
-
-  const maxPages = 50;
-  const btns = [];
-
-  const getActiveNum = () => {
-    if ((input.value || '').includes('50+')) return '50+';
-    const m = (input.value || '').match(/\d+/);
-    return m ? Math.min(maxPages, Math.max(1, Number(m[0]))) : 0;
-  };
-
-  const syncSelection = (num, scrollIntoCenter) => {
-    btns.forEach((b) => {
-      const val = b.dataset.val === '50+' ? '50+' : Number(b.dataset.val);
-      const isSel = val === num;
-      b.classList.toggle('selected', isSel);
-      if (isSel && scrollIntoCenter) {
-        b.scrollIntoView({inline: 'center', block: 'nearest', behavior: 'smooth'});
-      }
-    });
-  };
-
-  const setPages = (num) => {
-    let val;
-    if (num === '50+') {
-      val = `50+ ${unit}s`;
-    } else {
-      const clamped = Math.min(maxPages, Math.max(1, num));
-      val = clamped === 1 ? `1 ${unit}` : `${clamped} ${unit}s`;
-      num = clamped;
-    }
-    input.value = val;
-    f.value = val;
-    f.status = 'EDITED';
-    tag.textContent = f.status;
-    tag.className = 'tag ' + tagClass(f.status);
-    syncSelection(num, true);
-    updateReadiness();
-  };
-
-  for (let n = 1; n <= maxPages; n++) {
-    const b = make('button', String(n), 'dial-num');
-    b.type = 'button';
-    b.dataset.val = String(n);
-    b.addEventListener('click', () => setPages(n));
-    btns.push(b);
-    track.append(b);
-  }
-
-  const plusBtn = make('button', '50+', 'dial-num');
-  plusBtn.type = 'button';
-  plusBtn.dataset.val = '50+';
-  plusBtn.addEventListener('click', () => setPages('50+'));
-  btns.push(plusBtn);
-  track.append(plusBtn);
-
-  prev.addEventListener('click', () => {
-    const cur = getActiveNum();
-    setPages(cur === '50+' ? maxPages : (cur || 2) - 1);
-  });
-  next.addEventListener('click', () => {
-    const cur = getActiveNum();
-    if (cur === '50+' || cur >= maxPages) setPages('50+');
-    else setPages((cur || 0) + 1);
-  });
-
-  track.addEventListener('wheel', (e) => {
-    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-      e.preventDefault();
-      track.scrollLeft += e.deltaY;
-    }
-  }, {passive: false});
-
-  input.addEventListener('input', () => syncSelection(getActiveNum(), true));
-
-  const initial = getActiveNum();
-  if (initial) requestAnimationFrame(() => syncSelection(initial, true));
-
-  wrap.append(prev, track, next);
-  return wrap;
-}
-
-function buildQuickPicks(f, input, tag){
-  const cfg = activeProfile().quickPicks[f.name];
-  if (!cfg) return null;
-
-  const row = make('div', '', 'quick-picks');
-  const markEdited = (newVal) => {
-    input.value = newVal;
-    f.value = newVal;
-    f.status = statusFor(f.name, newVal);
-    tag.textContent = f.status;
-    tag.className = 'tag ' + tagClass(f.status);
-    updateReadiness();
-  };
-
-  cfg.options.forEach(opt => {
-    const btn = make('button', opt, 'chip-btn');
-    btn.type = 'button';
-    if (input.value.toLowerCase().includes(opt.toLowerCase())) btn.classList.add('active');
-
-    btn.addEventListener('click', () => {
-      if (cfg.mode === 'single') {
-        row.querySelectorAll('.chip-btn').forEach(c => c.classList.remove('active'));
-        btn.classList.add('active');
-        markEdited(opt);
-      } else {
-        const parts = input.value.split(',').map(s => s.trim()).filter(Boolean);
-        const idx = parts.findIndex(p => p.toLowerCase() === opt.toLowerCase());
-        if (idx >= 0) {
-          parts.splice(idx, 1);
-          btn.classList.remove('active');
-        } else {
-          parts.push(opt);
-          btn.classList.add('active');
-        }
-        markEdited(parts.join(', '));
-      }
-    });
-    row.append(btn);
-  });
-
-  if (cfg.date) {
-    const dateInput = document.createElement('input');
-    dateInput.type = 'date';
-    dateInput.className = 'date-inline';
-    dateInput.setAttribute('aria-label', 'Pick target launch date');
-    dateInput.addEventListener('change', () => {
-      if (!dateInput.value) return;
-      row.querySelectorAll('.chip-btn').forEach(c => c.classList.remove('active'));
-      markEdited('Target: ' + dateInput.value);
-    });
-    row.append(dateInput);
-  }
-
-  return row;
-}
-
-function drawFields(){
-  const prof = activeProfile();
-  $('fields').replaceChildren(...fields.map((f, i) => {
-    const card = make('div', '', 'field-card');
-    const top = make('div', '', 'field-top');
-    const left = make('div', '', 'field-top-left');
-
-    const label = make('label', f.name);
-    label.htmlFor = 'f' + i;
-    left.append(label);
-
-    if (f.matchIndex !== undefined) {
-      const prov = make('span', `[${f.matchIndex}, ${f.matchIndex + f.matchLen})`, 'provenance-chip');
-      left.append(prov);
-    }
-
-    const tag = make('span', f.status, 'tag ' + tagClass(f.status));
-    top.append(left, tag);
-
-    const input = make('input');
-    input.type = 'text';
-    input.id = 'f' + i;
-    input.value = f.value;
-    input.placeholder = 'To be confirmed';
-
-    input.addEventListener('focus', () => {
-      const span = document.querySelector(`[data-field-idx="${i}"]`);
-      if (span) span.classList.add('hl-pulse');
-    });
-    input.addEventListener('blur', () => {
-      const span = document.querySelector(`[data-field-idx="${i}"]`);
-      if (span) span.classList.remove('hl-pulse');
-    });
-
-    input.addEventListener('input', () => {
-      f.value = input.value;
-      f.status = statusFor(f.name, input.value);
-      tag.textContent = f.status;
-      tag.className = 'tag ' + tagClass(f.status);
-      updateReadiness();
-    });
-
-    card.append(top, input);
-
-    if (f.name === prof.dialField) {
-      card.append(buildPagesDial(f, input, tag, prof.dialUnit));
-    } else {
-      const picks = buildQuickPicks(f, input, tag);
-      if (picks) card.append(picks);
-    }
-
-    if (f.status === 'UNCLEAR' || f.status === 'MISSING' || f.status === 'NEEDS REVIEW') {
-      card.append(make('p', 'Ask: ' + f.q, 'field-hint'));
-    }
-    return card;
-  }));
-}
-
-// Answer-Aware Reconcile Engine
-$('sample-reply-btn').addEventListener('click', () => {
-  $('reply-input').value = 'We need user login and Stripe checkout. There is no rush, launching August 20 is fine. Budget is $4,000.';
-  saveDraft();
-});
-
-$('reply-input').addEventListener('input', saveDraft);
-
-const field = name => fields.find(f => f.name === name);
-const listOf = value => value.split(',').map(x => x.trim()).filter(Boolean);
-const same = (a, b) => a.toLowerCase() === b.toLowerCase();
-const AMOUNT = new RegExp(MONEY, 'gi');
-// Currency is part of the comparison: ₹500 and $500 are different budgets
-const amountOf = a => (a.includes('$') ? 'USD ' : 'INR ') +
-  Number(a.match(/\d[\d,]*(\.\d+)?/)[0].replace(/,/g, '')) * (/k$/i.test(a) ? 1000 : /(lakhs?|lac|लाख)$/i.test(a) ? 100000 : 1);
-const DATE = /\b(june|july|august)\s+\d+\b/i;
-
-function findCards(reply){
-  const cards = [];
-  const style = field('Style') || {value:''};
-  const time = field('Timeline') || {value:''};
-  const budget = fields.find(f => isBudgetField(f.name)) || {name:'Budget and hosting', value:''};
-  const featuresField = field('Core features');
-
-  const login = reply.match(/\b(user login|login)\b/i);
-  const pay = reply.match(/\b(stripe checkout|stripe|checkout|payments)\b/i);
-  const featureName = login ? 'User login' : pay && /payments/i.test(pay[0]) ? 'Payments' : 'Stripe checkout';
-  const add = item => ({kind:'add', field:'Core features', item});
-  const set = (name, value) => ({kind:'set', field:name, value});
-  const ask = (q, score, impact, depth) => ({kind:'question', q, score, impact, depth});
-  const card = (type, title, quote, rationale, ops) => cards.push({type, title, quote, rationale, ops, status:'pending'});
-
-  if ((login || pay) && /simple|static/i.test(style.value) && featuresField) {
-    const quote = (login || pay)[0];
-    card('contradiction', 'Contradiction: Scope vs. "Simple" Expectation', quote,
-      `Reply introduces "${quote}", which conflicts with earlier "${style.value}" framing.`, [add(featureName)]);
-  }
-  if (login && featuresField) card('follow_on_gap', 'Follow-on Gap: Auth Roles & Password Reset', login[0],
-    'Adding login requires confirming user roles, OAuth vs. email/password, and reset flow.',
-    [add('User login'), ask('What user roles and login methods (email/password vs. Google OAuth) are needed?', 20, 5, 4)]);
-  if (pay && featuresField) card('follow_on_gap', 'Follow-on Gap: Refund Policy & Currency', pay[0],
-    'Payment integration requires confirming supported currencies, tax handling, and refund rules.',
-    [add(/payments/i.test(pay[0]) ? 'Payments' : 'Stripe checkout'), ask('Which currencies, tax rules, and refund/cancellation policies apply to checkout?', 16, 4, 4)]);
-
-  const relaxed = reply.match(/(\b(no rush|no hurry|no deadline|next year|koi jaldi nahi)\b|कोई जल्दी नहीं)/i);
-  const urgent = analysedText.match(/(\b(quickly|asap|urgent(ly)?|soon|fast|jaldi|turant)\b|जल्दी|तुरंत|शीघ्र|जल्द)/i);
-  if (relaxed && urgent) card('contradiction', 'Contradiction: Timeline', relaxed[0],
-    `The request said "${urgent[0]}", but the reply says "${relaxed[0]}".`,
-    [ask(`You first said "${urgent[0]}" and later "${relaxed[0]}". Which timeline is right?`, 20, 5, 4)]);
-
-  const money = (reply.match(AMOUNT) || [])[0];
-  if (money) {
-    const quote = money.replace(/,+$/, '');
-    const old = budget.value.match(AMOUNT) || [];
-    const value = [...budget.value.split(/,\s+/).filter(p => p && !new RegExp(MONEY, 'i').test(p)), quote].join(', ');
-    if (!old.length) card('follow_on_gap', 'Slot Update: Budget', quote,
-      `Client specified budget "${quote}". Accept to update ${budget.name}.`, [set(budget.name, value)]);
-    else if (!old.some(a => amountOf(a) === amountOf(quote))) card('contradiction', 'Contradiction: Budget', quote,
-      `The brief has "${budget.value}", but the reply says "${quote}". Accept to use the new amount, or dismiss to keep the old one.`,
-      [set(budget.name, value)]);
-  }
-
-  const date = reply.match(DATE);
-  if (date) {
-    const old = time.value.match(DATE);
-    if (!old) card('follow_on_gap', 'Slot Update: Target Launch Date', date[0],
-      `Client anchored timeline to "${date[0]}". Accept to update Timeline.`, [set('Timeline', date[0])]);
-    else if (!same(old[0], date[0])) card('contradiction', 'Contradiction: Launch Date', date[0],
-      `The brief has "${old[0]}", but the reply says "${date[0]}". Accept to use the new date.`, [set('Timeline', date[0])]);
-  }
-  return cards;
-}
-
-function preview(c){
-  const before = [], after = [];
-  c.ops.forEach(op => {
-    if (op.kind === 'question') { after.push(`Adds question (Score ${op.score})`); return; }
-    const f = field(op.field);
-    if (!f) return;
-    before.push(`${f.name}: ${f.value || 'To be confirmed'} [${f.status}]`);
-    const value = op.kind === 'set' ? op.value
-      : listOf(f.value).some(x => same(x, op.item)) ? f.value : [...listOf(f.value), op.item].join(', ');
-    after.push(`${f.name}: ${value} [EDITED]`);
-  });
-  return {before: before.join('; ') || 'No question yet', after: after.join('; ')};
-}
-
-function log(c, action, diffSummary){
-  decisionHistory.unshift({rev: revision, title: c.title, quote: c.quote, action, diffSummary});
-}
-
-function acceptCard(c){
-  c.shown = preview(c);
-  c.ops.forEach(op => {
-    delete op.done;
-    if (op.kind === 'question') {
-      if (!followOnQuestions.some(x => x.q === op.q)) {
-        followOnQuestions.push({q: op.q, score: op.score, impact: op.impact, depth: op.depth});
-        op.done = true;
-      }
-      return;
-    }
-    const f = field(op.field);
-    if (!f) return;
-    const prev = {value: f.value, status: f.status};
-    if (op.kind === 'add') {
-      if (listOf(f.value).some(x => same(x, op.item))) return;
-      f.value = [...listOf(f.value), op.item].join(', ');
-    } else {
-      f.value = op.value;
-    }
-    f.status = 'EDITED';
-    op.done = true;
-    op.prev = prev;
-  });
-  c.status = 'accepted';
-  revision++;
-  log(c, 'Accepted', `${c.shown.before} → ${c.shown.after}`);
-}
-
-function undoCard(c){
-  const others = recs.filter(x => x !== c && x.status === 'accepted');
-  c.ops.forEach(op => {
-    const heir = others.flatMap(x => x.ops).find(o => o.kind === op.kind &&
-      (op.kind === 'question' ? o.q === op.q : op.kind === 'add' && o.field === op.field && same(o.item, op.item)));
-    if (!op.done) return;
-    if (heir) { heir.done = true; heir.prev = op.prev; return; }
-    if (op.kind === 'question') {
-      followOnQuestions = followOnQuestions.filter(x => x.q !== op.q);
-      return;
-    }
-    const f = field(op.field);
-    if (!f) return;
-    if (op.kind === 'add') {
-      f.value = listOf(f.value).filter(x => !same(x, op.item)).join(', ');
-      f.status = f.value === op.prev.value ? op.prev.status : statusFor(f.name, f.value);
-    } else if (f.value === op.value) {
-      f.value = op.prev.value;
-      f.status = op.prev.status;
-    } else {
-      others.flatMap(x => x.ops)
-        .filter(o => o.kind === 'set' && o.field === op.field && o.done && o.prev.value === op.value)
-        .forEach(o => o.prev = op.prev);
-    }
-  });
-  c.status = 'pending';
-  revision++;
-  log(c, 'Undone', 'Reverted accepted change');
-}
-
-function refresh(){
-  renderSourceHighlights(analysedText);
-  drawFields();
-  renderCards();
-  renderHistory();
-  updateReadiness();
-}
-
-function renderCards(){
-  renderReplyHighlights(lastReply, recs);
-  if (!recs.length) {
-    $('rec-list').replaceChildren(...(lastReply ? [make('p', 'No follow-on gaps or contradictions detected in this reply.', 'field-hint')] : []));
-    return;
-  }
-  $('rec-list').replaceChildren(...recs.map((c, idx) => {
-    const item = make('div', '', 'rec-item ' + c.type + (c.status === 'pending' ? '' : ' resolved'));
-    const head = make('div', '', 'rec-head');
-    head.append(
-      make('strong', c.title),
-      make('span', c.type === 'contradiction' ? 'Contradiction' : 'Follow-on Gap', 'tag ' + (c.type === 'contradiction' ? 'MISSING' : 'EDITED'))
-    );
-    const view = c.status === 'accepted' ? c.shown : preview(c);
-    const diff = make('div', '', 'diff-box');
-    diff.append(make('div', 'Before: ' + view.before, 'diff-before'), make('div', 'After: ' + view.after, 'diff-after'));
-
-    const pulse = on => {
-      const span = document.querySelector(`[data-rec-idx="${idx}"]`);
-      if (span) span.classList.toggle('hl-pulse', on);
-    };
-    item.addEventListener('mouseenter', () => pulse(true));
-    item.addEventListener('mouseleave', () => pulse(false));
-
-    const btns = make('div', '', 'actions');
-    btns.style.marginTop = '8px';
-    const button = (text, cls, disabled, run) => {
-      const el = make('button', text, cls);
-      el.type = 'button';
-      el.disabled = disabled;
-      el.addEventListener('click', () => { run(); refresh(); });
-      btns.append(el);
-    };
-    const open = c.status === 'pending';
-    button(c.status === 'accepted' ? 'Accepted ✓' : 'Accept', 'primary sm', !open, () => acceptCard(c));
-    button(c.status === 'dismissed' ? 'Dismissed' : 'Dismiss', 'alt sm', !open, () => {
-      c.status = 'dismissed';
-      log(c, 'Dismissed', 'No brief change applied');
-    });
-    if (c.status === 'accepted') button('Undo Accept', 'alt sm', false, () => undoCard(c));
-
-    item.append(head, make('div', `Trigger quote: "${c.quote}"`, 'rec-quote'), make('p', c.rationale, 'rec-rationale'), diff, btns);
-    return item;
-  }));
-}
-
-$('reconcile-btn').addEventListener('click', () => {
-  const reply = $('reply-input').value.trim();
-  if (!reply) return;
-  lastReply = reply;
-  const key = c => (c.title + '|' + c.quote).toLowerCase();
-  const found = findCards(reply);
-  const kept = recs.filter(c => c.status !== 'pending' || found.some(n => key(n) === key(c)));
-  recs = [...kept, ...found.filter(n => !kept.some(c => key(c) === key(n)))];
-  renderCards();
-  saveDraft();
-});
-
-const itemText = f => f.name + ': ' + (f.value.trim() || 'To be confirmed') + ' [' + f.status + ']';
-
-function buildExport(){
-  const renderChecklist = () => {
-    const fieldRows = fields.map((f) => {
-      const row = make('div', '', 'check-row');
-      const box = document.createElement('input');
-      box.type = 'checkbox';
-      box.checked = f.done ?? (f.status === 'CONFIRMED' || f.status === 'EDITED');
-      box.addEventListener('change', () => { f.done = box.checked; saveDraft(); });
-
-      const content = make('div', '', 'check-content');
-      content.append(make('div', f.name, 'check-title'));
-
-      const valInput = document.createElement('input');
-      valInput.type = 'text';
-      valInput.className = 'check-val-input';
-      valInput.value = f.value;
-      valInput.placeholder = 'To be confirmed';
-      valInput.addEventListener('input', () => {
-        f.value = valInput.value;
-        f.status = statusFor(f.name, valInput.value);
-        tag.textContent = f.status;
-        tag.className = 'tag ' + tagClass(f.status);
-        updateReadiness();
-        buildQuestions();
-      });
-      content.append(valInput);
-
-      const tag = make('span', f.status, 'tag ' + tagClass(f.status));
-      row.append(box, content, tag);
-      return row;
-    });
-
-    const customRows = customChecklist.map((c, idx) => {
-      const row = make('div', '', 'check-row');
-      const box = document.createElement('input');
-      box.type = 'checkbox';
-      box.checked = c.done;
-      box.addEventListener('change', () => { c.done = box.checked; saveDraft(); });
-
-      const content = make('div', '', 'check-content');
-      const valInput = document.createElement('input');
-      valInput.type = 'text';
-      valInput.className = 'check-val-input';
-      valInput.value = c.text;
-      valInput.addEventListener('input', () => { c.text = valInput.value; saveDraft(); });
-      content.append(valInput);
-
-      const del = make('button', '✕', 'alt xs');
-      del.type = 'button';
-      del.addEventListener('click', () => {
-        customChecklist.splice(idx, 1);
-        renderChecklist();
-        saveDraft();
-      });
-      row.append(box, content, del);
-      return row;
-    });
-
-    $('checklist').replaceChildren(...fieldRows, ...customRows);
-  };
-
-  renderChecklist();
-
-  $('add-check-btn').onclick = () => {
-    const val = $('new-check-input').value.trim();
-    if (!val) return;
-    customChecklist.push({text: val, done: false});
-    $('new-check-input').value = '';
-    renderChecklist();
-    saveDraft();
-  };
-
-  buildQuestions();
-}
-
-function buildQuestions(){
-  const baseQuestions = fields
-    .filter(f => f.status === 'UNCLEAR' || f.status === 'MISSING' || f.status === 'NEEDS REVIEW')
-    .map(f => ({q: f.q, impact: f.impact, depth: f.depth, score: f.impact * f.depth}));
-
-  const allQuestions = [...baseQuestions, ...followOnQuestions].sort((a, b) => b.score - a.score);
-  const selected = new Set(allQuestions.map((_, i) => i));
-
-  const syncTextarea = () => {
-    const lines = allQuestions
-      .filter((_, i) => selected.has(i))
-      .map((item, idx) => `${idx + 1}. [Score ${item.score}] ${item.q}`);
-    $('qs').value = lines.length ? lines.join('\n') : 'All key brief items are confirmed or edited.';
-  };
-
-  $('q-toggles').replaceChildren(...allQuestions.map((item, i) => {
-    const row = make('label', '', 'q-row');
-    const cb = document.createElement('input');
-    cb.type = 'checkbox';
-    cb.checked = true;
-    cb.addEventListener('change', () => {
-      if (cb.checked) selected.add(i);
-      else selected.delete(i);
-      syncTextarea();
-    });
-
-    const score = make('span', `${item.score} (${item.impact}×${item.depth})`, 'q-score');
-    const text = make('span', item.q);
-    row.append(cb, score, text);
-    return row;
-  }));
-
-  syncTextarea();
-  $('msg').textContent = '';
-}
-
-function buildMarkdown(){
-  const customLines = customChecklist.map(c => `- [${c.done ? 'x' : ' '}] ${c.text}`);
-  return `# Project brief — ${activeProfile().label} (v${revision})\n\n## Client message\n` + analysedText +
-    '\n\n## Brief\n' + [...fields.map(f => '- ' + itemText(f)), ...customLines].join('\n') +
-    '\n\n## Questions\n' + $('qs').value + '\n';
-}
-
-// PDF Export via formatted print report
-$('export-pdf').addEventListener('click', () => {
-  const report = $('print-report');
-  const h1 = make('h1', `BriefReady — ${activeProfile().label} (v${revision})`);
-  const meta = make('p', `Readiness Score: ${computeScore()}/100 | Status: ${$('gate-badge').textContent}`, 'pr-meta');
-  const srcH = make('h2', 'Client Message');
-  const srcQ = make('div', analysedText, 'pr-quote');
-  const tblH = make('h2', 'Structured Brief');
-
-  const table = make('table', '', 'pr-table');
-  const thead = make('thead', '');
-  const thr = make('tr', '');
-  ['Slot', 'Value', 'Status'].forEach(t => thr.append(make('th', t)));
-  thead.append(thr);
-
-  const tbody = make('tbody', '');
-  fields.forEach(f => {
-    const tr = make('tr', '');
-    tr.append(make('td', f.name), make('td', f.value.trim() || 'To be confirmed'), make('td', f.status));
-    tbody.append(tr);
-  });
-  customChecklist.forEach(c => {
-    const tr = make('tr', '');
-    tr.append(make('td', 'Custom Deliverable'), make('td', c.text), make('td', c.done ? 'DONE' : 'OPEN'));
-    tbody.append(tr);
-  });
-  table.append(thead, tbody);
-
-  const qsH = make('h2', 'Prioritized Questions for Client');
-  const qsBody = make('div', $('qs').value, 'pr-quote');
-
-  report.replaceChildren(h1, meta, srcH, srcQ, tblH, table, qsH, qsBody);
-  window.print();
-});
-
-// Demo Auth & Client Directory
-function renderAuthUI(){
-  $('auth-btn').textContent = authState.loggedIn ? 'Sign out' : 'Sign in (Demo)';
-  $('clients-btn').hidden = !authState.loggedIn;
-  $('save-to-client-btn').hidden = !authState.loggedIn;
-  $('clients-btn').textContent = `Clients (${authState.clients.length})`;
-  $('login-box').hidden = authState.loggedIn;
-  $('clients-box').hidden = !authState.loggedIn;
-  $('auth-status').textContent = authState.loggedIn
-    ? `Signed in as ${authState.user}`
-    : 'Optional: Sign in with demo credentials to manage clients and saved briefs.';
-
-  $('clients-list').replaceChildren(...authState.clients.map(c => {
-    const card = make('div', '', 'client-card' + (c.id === authState.activeClientId ? ' active' : ''));
-    const top = make('div', '', 'pane-header');
-    top.style.marginBottom = '4px';
-    const title = make('strong', c.name);
-    const selBtn = make('button', c.id === authState.activeClientId ? 'Active' : 'Select', 'alt xs');
-    selBtn.type = 'button';
-    selBtn.addEventListener('click', () => {
-      authState.activeClientId = c.id;
-      saveAuth();
-      renderAuthUI();
-    });
-    top.append(title, selBtn);
-    card.append(top);
-
-    c.briefs.forEach((b, bIdx) => {
-      const item = make('div', '', 'saved-brief-item');
-      item.append(make('span', `${b.profileLabel} (v${b.revision}) — ${b.score}/100`));
-      const loadBtn = make('button', 'Load', 'primary xs');
-      loadBtn.type = 'button';
-      loadBtn.addEventListener('click', () => {
-        hasAnalysed = true;
-        setProfile(b.profile);
-        recs = JSON.parse(JSON.stringify(b.recs || []));
-        lastReply = b.lastReply || '';
-        $('reply-input').value = b.replyInput || '';
-        analysedText = b.analysedText;
-        $('req').value = b.analysedText;
-        fields = JSON.parse(JSON.stringify(b.fields));
-        followOnQuestions = JSON.parse(JSON.stringify(b.followOnQuestions || []));
-        customChecklist = JSON.parse(JSON.stringify(b.customChecklist || []));
-        decisionHistory = JSON.parse(JSON.stringify(b.decisionHistory || []));
-        revision = b.revision || 1;
-        hasAnalysed = true;
-        $('client-drawer').hidden = true;
-        refresh();
-        show(2);
-      });
-      item.append(loadBtn);
-      card.append(item);
-    });
-    return card;
-  }));
-}
-
-$('auth-btn').addEventListener('click', () => {
-  if (authState.loggedIn) {
-    authState.loggedIn = false;
-    saveAuth();
-    renderAuthUI();
-  } else {
-    $('client-drawer').hidden = false;
-    renderAuthUI();
-  }
-});
-
-$('clients-btn').addEventListener('click', () => {
-  $('client-drawer').hidden = false;
-  renderAuthUI();
-});
-
-$('close-drawer-btn').addEventListener('click', () => {
-  $('client-drawer').hidden = true;
-});
-
-$('demo-login-btn').addEventListener('click', () => {
-  authState.loggedIn = true;
-  authState.user = $('demo-email').value.trim() || 'nena@briefready.demo';
-  saveAuth();
-  renderAuthUI();
-});
-
-$('add-client-btn').addEventListener('click', () => {
-  const name = $('new-client-name').value.trim();
-  if (!name) return;
-  const id = 'c' + Date.now();
-  authState.clients.unshift({id, name, briefs: []});
-  authState.activeClientId = id;
-  $('new-client-name').value = '';
-  saveAuth();
-  renderAuthUI();
-});
-
-$('save-to-client-btn').addEventListener('click', () => {
-  const client = authState.clients.find(c => c.id === authState.activeClientId) || authState.clients[0];
-  if (!client || !hasAnalysed) return;
-  client.briefs.unshift({
-    profile: currentProfile,
-    profileLabel: activeProfile().label,
-    analysedText: redact(analysedText),
-    fields: redactedFields(),
-    followOnQuestions: JSON.parse(JSON.stringify(followOnQuestions)),
-    customChecklist: JSON.parse(JSON.stringify(customChecklist)),
-    decisionHistory: JSON.parse(JSON.stringify(decisionHistory)),
-    recs: JSON.parse(JSON.stringify(recs)),
-    lastReply,
-    replyInput: $('reply-input').value,
-    revision,
-    score: computeScore()
-  });
-  saveAuth();
-  renderAuthUI();
-  $('save-to-client-btn').textContent = `Saved to ${client.name} ✓`;
-  setTimeout(() => { $('save-to-client-btn').textContent = 'Save to client'; }, 2000);
-});
-
-document.querySelectorAll('[data-sample]').forEach(btn => {
-  btn.addEventListener('click', () => {
-    $('req').value = btn.dataset.sample;
-    selectProfile(btn.dataset.sample.includes('mobile app') ? 'mobile' : 'web');
-    checkPII($('req').value);
-    saveDraft();
-  });
-});
-
-$('req').addEventListener('input', () => { checkPII($('req').value); saveDraft(); });
-$('analyse').addEventListener('click', analyse);
-document.querySelectorAll('[data-go]').forEach(b =>
-  b.addEventListener('click', () => show(Number(b.dataset.go))));
-
-$('copy').addEventListener('click', async () => {
-  try {
-    await navigator.clipboard.writeText($('qs').value);
-    $('msg').textContent = 'Questions copied to clipboard.';
-  } catch {
-    $('qs').select();
-    $('msg').textContent = 'Press Ctrl/Cmd+C to copy the selected text.';
-  }
-});
-
-$('copy-brief').addEventListener('click', async () => {
-  const md = buildMarkdown();
-  try {
-    await navigator.clipboard.writeText(md);
-    $('msg').textContent = 'Whole brief copied to clipboard.';
-  } catch {
-    $('msg').textContent = 'Clipboard blocked — use Download .md instead.';
-  }
-});
-
-$('download').addEventListener('click', () => {
-  const a = make('a');
-  a.href = URL.createObjectURL(new Blob([buildMarkdown()], {type:'text/markdown'}));
-  a.download = 'brief.md';
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-});
-
-$('reset-draft-btn').addEventListener('click', () => {
-  localStorage.removeItem(DRAFT_KEY);
-  location.reload();
-});
-
-// Restore auth & saved draft on load
-(() => {
-  try {
-    const aRaw = localStorage.getItem(AUTH_KEY);
-    if (aRaw) { authState = JSON.parse(aRaw); saveAuth(); } // re-save to redact older entries
-  } catch {}
-  renderAuthUI();
-
-  try {
-    const raw = localStorage.getItem(DRAFT_KEY);
-    if (!raw) return;
-    const d = JSON.parse(raw);
-    if (d.currentProfile) setProfile(d.currentProfile);
-    if (d.req !== undefined) $('req').value = d.req;
-    if (d.replyInput !== undefined) $('reply-input').value = d.replyInput;
-    if (d.hasAnalysed && Array.isArray(d.fields) && d.fields.length) {
-      analysedText = d.analysedText || d.req || '';
-      fields = d.fields;
-      followOnQuestions = d.followOnQuestions || [];
-      customChecklist = d.customChecklist || [];
-      decisionHistory = d.decisionHistory || [];
-      revision = d.revision || 1;
-      recs = d.recs || [];
-      lastReply = d.lastReply || '';
-      hasAnalysed = true;
-      renderSourceHighlights(analysedText);
-      drawFields();
-      renderHistory();
-      renderCards();
-      updateReadiness();
-      show(d.currentStep || 2);
-    } else {
-      checkPII($('req').value);
-    }
-  } catch {}
-})();
-</script>
+  <script src="app.js"></script>
+  <script src="ribbon.js"></script>
 </body>
 </html>

@@ -4,6 +4,7 @@ import { SLOTS } from "./analyzePrompt";
 import {
   findExactSpan,
   refreshReadinessAndQuestions,
+  SLOT_EVIDENCE_RULES,
   type ProcessedItem,
   type ProcessedQuestion,
   type ProcessedVagueTerm,
@@ -166,6 +167,104 @@ async function callModel(input: ReplyInput): Promise<unknown> {
   return JSON.parse(content);
 }
 
+const DATE_PATTERN = /\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d{1,2}\b/i;
+const MONEY_PATTERN = /(?:[$€£₹]|\brs\.?|\binr\b)\s?\d[\d,]*(?:\.\d+)?(?:k\b)?/i;
+
+function buildFallbackReply(input: ReplyInput, replyId: string): {
+  replyId: string;
+  itemUpdates: ReplyItemUpdate[];
+  recommendations: RecommendationCard[];
+  degradedMode: boolean;
+} {
+  // Local demo fallback: resolve open slots from direct reply evidence and
+  // report safe, quote-backed cards. Every quote is checked against the reply.
+  const reply = input.replyText;
+  const itemUpdates: ReplyItemUpdate[] = [];
+  const recommendations: RecommendationCard[] = [];
+  const rules = SLOT_EVIDENCE_RULES as Record<string, RegExp[]>;
+
+  for (const item of input.items) {
+    if (item.status === "CONFIRMED") continue;
+    const slotPatterns = rules[item.slotKey];
+    if (!slotPatterns) continue;
+    const patterns = item.slotKey === "budget_hosting" ? [MONEY_PATTERN, ...slotPatterns] : slotPatterns;
+    for (const pattern of patterns) {
+      const match = pattern.exec(reply);
+      if (!match) continue;
+      const quote = match[0].trim();
+      const span = findExactSpan(reply, quote);
+      if (!span) continue;
+      let status: "CONFIRMED" | "UNCLEAR" = "CONFIRMED";
+      let explanation: string | null = null;
+      if (item.slotKey === "visual_style" && /^(?:modern|simple|clean|minimalist|intuitive|user-friendly|seamless)$/i.test(quote)) {
+        status = "UNCLEAR";
+        explanation = "This style word is still open to interpretation. Ask for references.";
+      } else if (item.slotKey === "timeline" && /^(?:quickly|soon|asap|today|tomorrow|this week|next week)$/i.test(quote)) {
+        status = "UNCLEAR";
+        explanation = "This timing is relative. Ask for an exact launch date.";
+      } else if (item.slotKey === "budget_hosting" && !/[\d$€£₹]/i.test(quote)) {
+        status = "UNCLEAR";
+        explanation = "Hosting is mentioned, but the budget amount is still missing.";
+      }
+      itemUpdates.push({ itemId: item.id, status, value: quote, explanation, quote, ...span });
+      break;
+    }
+  }
+
+  const addCard = (card: Omit<RecommendationCard, "id" | "replyId" | "startChar" | "endChar" | "status">) => {
+    const span = findExactSpan(reply, card.quote);
+    if (!span) return;
+    if (recommendations.some((existing) => existing.type === card.type && existing.quote === card.quote)) return;
+    recommendations.push({ ...card, id: randomUUID(), replyId, ...span, status: "pending" });
+  };
+
+  const existingTimeline = input.items.find((item) => item.slotKey === "timeline" && item.status === "CONFIRMED");
+  const replyDate = reply.match(DATE_PATTERN);
+  if (existingTimeline && replyDate && !existingTimeline.value.toLowerCase().includes(replyDate[0].toLowerCase())) {
+    addCard({
+      type: "contradiction",
+      slotKey: "timeline",
+      itemId: existingTimeline.id,
+      quote: replyDate[0],
+      rationale: `The reply gives ${replyDate[0]}, but the brief says ${existingTimeline.value}. Confirm which launch date is correct.`,
+    });
+  }
+
+  const existingBudget = input.items.find((item) => item.slotKey === "budget_hosting" && item.status === "CONFIRMED");
+  const replyMoney = reply.match(MONEY_PATTERN);
+  if (existingBudget && replyMoney) {
+    const digits = (value: string) => value.replace(/[^\d]/g, "");
+    if (digits(existingBudget.value) !== digits(replyMoney[0])) {
+      addCard({
+        type: "contradiction",
+        slotKey: "budget_hosting",
+        itemId: existingBudget.id,
+        quote: replyMoney[0],
+        rationale: `The reply gives ${replyMoney[0]}, but the brief says ${existingBudget.value}. Confirm which budget is correct.`,
+      });
+    }
+  }
+
+  const gapRules: Array<{ pattern: RegExp; rationale: string }> = [
+    { pattern: /\b(?:user login|login|log in|sign in|authentication)\b/i, rationale: "Adding login raises questions about user roles, the login method, and password reset." },
+    { pattern: /\b(?:stripe(?: checkout)?|checkout|payments?|in-app purchases?)\b/i, rationale: "Payments raise questions about currencies, taxes, and refund rules." },
+    { pattern: /\b(?:cms|content management|admin panel)\b/i, rationale: "A CMS raises questions about who edits content and which roles need access." },
+  ];
+  for (const rule of gapRules) {
+    const match = reply.match(rule.pattern);
+    if (!match || rule.pattern.test(input.sourceText)) continue;
+    addCard({
+      type: "follow_on_gap",
+      slotKey: "core_features",
+      itemId: null,
+      quote: match[0],
+      rationale: rule.rationale,
+    });
+  }
+
+  return { replyId, itemUpdates, recommendations, degradedMode: true };
+}
+
 export async function analyzeReply(
   input: ReplyInput,
   modelCall: (input: ReplyInput) => Promise<unknown> = callModel,
@@ -206,5 +305,5 @@ export async function analyzeReply(
   }
 
   // degradedMode tells the screen that "no cards" does not mean "no problems"
-  return { replyId, itemUpdates: [], recommendations: [], degradedMode: true };
+  return buildFallbackReply(input, replyId);
 }

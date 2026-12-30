@@ -53,6 +53,13 @@ export type BriefMutationResult =
   | { kind: "not_found" | "unauthorized" | "version_conflict" };
 
 let database: Firestore | undefined;
+const memoryBriefs = new Map<string, StoredBrief>();
+
+// Local demo mode keeps briefs in memory when Firestore is not configured.
+// Configure FIRESTORE_PROJECT_ID (or the emulator host) to use Firestore.
+function useMemoryStore(): boolean {
+  return !process.env.FIRESTORE_PROJECT_ID && !process.env.FIRESTORE_EMULATOR_HOST;
+}
 
 function getDatabase(): Firestore {
   if (!database) {
@@ -69,6 +76,16 @@ function getDatabase(): Firestore {
 
 export async function saveBrief(brief: BriefToSave): Promise<void> {
   const { accessToken, analysis, ...fields } = brief;
+  if (useMemoryStore()) {
+    memoryBriefs.set(brief.briefId, {
+      ...fields,
+      ...analysis,
+      accessTokenHash: hashAccessToken(accessToken),
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    return;
+  }
   await getDatabase().collection("briefs").doc(brief.briefId).create({
     ...fields,
     ...analysis,
@@ -79,6 +96,10 @@ export async function saveBrief(brief: BriefToSave): Promise<void> {
 }
 
 export async function getBrief(briefId: string): Promise<StoredBrief | null> {
+  if (useMemoryStore()) {
+    const brief = memoryBriefs.get(briefId);
+    return brief ? structuredClone(brief) : null;
+  }
   const snapshot = await getDatabase().collection("briefs").doc(briefId).get();
   return snapshot.exists ? toStoredBrief(snapshot.data(), briefId) : null;
 }
@@ -89,6 +110,27 @@ export async function patchBrief(
   expectedVersion: number,
   edits: BriefEdits,
 ): Promise<BriefMutationResult> {
+  if (useMemoryStore()) {
+    const current = memoryBriefs.get(briefId);
+    if (!current) return { kind: "not_found" };
+    if (!verifyAccessToken(accessToken, current.accessTokenHash)) {
+      return { kind: "unauthorized" };
+    }
+    if (current.version !== expectedVersion) {
+      return { kind: "version_conflict" };
+    }
+    const changed = applyEdits(current, edits);
+    if (!changed) return { kind: "not_found" };
+    const brief: StoredBrief = {
+      ...current,
+      ...changed,
+      version: current.version + 1,
+      updatedAt: new Date(),
+    };
+    memoryBriefs.set(briefId, brief);
+    return { kind: "ok", brief: structuredClone(brief) };
+  }
+
   const database = getDatabase();
   const briefRef = database.collection("briefs").doc(briefId);
 
@@ -130,6 +172,34 @@ export async function saveReconciliation(
   expectedVersion: number,
   reply: SavedReply,
 ): Promise<BriefMutationResult> {
+  if (useMemoryStore()) {
+    const current = memoryBriefs.get(briefId);
+    if (!current) return { kind: "not_found" };
+    if (!verifyAccessToken(accessToken, current.accessTokenHash)) {
+      return { kind: "unauthorized" };
+    }
+    if (current.version !== expectedVersion) {
+      return { kind: "version_conflict" };
+    }
+    const refreshed = applyReplyItemUpdates(
+      current.items,
+      current.vagueTerms,
+      current.questions,
+      reply.replyId,
+      reply.replyText,
+      reply.itemUpdates,
+    );
+    const brief: StoredBrief = {
+      ...current,
+      ...refreshed,
+      recommendations: [...current.recommendations, ...reply.recommendations],
+      version: current.version + 1,
+      updatedAt: new Date(),
+    };
+    memoryBriefs.set(briefId, brief);
+    return { kind: "ok", brief: structuredClone(brief) };
+  }
+
   const database = getDatabase();
   const briefRef = database.collection("briefs").doc(briefId);
 
