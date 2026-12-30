@@ -4,7 +4,8 @@
   "description": "",
   "main": "dist/server.js",
   "scripts": {
-    "test": "tsx --test analyzer.test.ts accessToken.test.ts analyzerConfidence.test.ts",    "start": "node dist/server.js",
+    "test": "tsx --test analyzer.test.ts accessToken.test.ts analyzerConfidence.test.ts reconcile.test.ts briefRoutes.test.ts",
+    "start": "node dist/server.js",
     "dev": "tsx watch server.ts",
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit -p tsconfig.json"

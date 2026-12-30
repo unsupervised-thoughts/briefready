@@ -3,6 +3,7 @@ import "dotenv/config";
 import express, { type ErrorRequestHandler } from "express";
 import { z } from "zod";
 import { analyzeText, MAX_REQUEST_LENGTH } from "./analyzer";
+import { createBriefRouter } from "./briefRoutes";
 import { saveBrief } from "./firestore";
 
 const app = express();
@@ -79,6 +80,8 @@ app.post("/api/v1/analyze", async (req, res) => {
 
   res.status(200).json(response);
 });
+
+app.use("/api/v1/briefs", createBriefRouter());
 
 const port = Number(process.env.PORT ?? 3001);
 if (!Number.isInteger(port) || port < 1 || port > 65535) {

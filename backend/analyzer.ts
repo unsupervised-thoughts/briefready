@@ -97,6 +97,7 @@ export interface ProcessedItem {
   startChar: number | null;
   endChar: number | null;
   candidateQuote: string | null;
+  evidenceReplyId: string | null;
 }
 
 export interface ProcessedVagueTerm {
@@ -199,6 +200,7 @@ function processItems(text: string, analysis: Analysis): ProcessedItem[] {
         startChar: null,
         endChar: null,
         candidateQuote: null,
+        evidenceReplyId: null,
       };
     }
 
@@ -214,6 +216,7 @@ function processItems(text: string, analysis: Analysis): ProcessedItem[] {
         startChar: null,
         endChar: null,
         candidateQuote: item.quote,
+        evidenceReplyId: null,
       };
     }
 
@@ -232,6 +235,7 @@ function processItems(text: string, analysis: Analysis): ProcessedItem[] {
       startChar: span.startChar,
       endChar: span.endChar,
       candidateQuote: null,
+      evidenceReplyId: null,
     };
   });
 }
@@ -367,6 +371,23 @@ export function processAnalysis(
     questions: processQuestions(analysis, items),
     recommendations: [],
     degradedMode,
+  };
+}
+
+export function refreshReadinessAndQuestions(
+  items: ProcessedItem[],
+  vagueTerms: ProcessedVagueTerm[],
+  questions: ProcessedQuestion[],
+): Pick<ProcessedAnalysis, "readiness" | "questions"> {
+  const unresolvedSlots = new Set(
+    items
+      .filter((item) => item.status !== "CONFIRMED")
+      .map((item) => item.slotKey),
+  );
+
+  return {
+    readiness: calculateReadiness(items, vagueTerms),
+    questions: questions.filter((question) => unresolvedSlots.has(question.slotKey)),
   };
 }
 
