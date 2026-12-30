@@ -51,6 +51,7 @@ const VAGUE_TERM_RULES = [
 
 const SLOT_EVIDENCE_RULES: Record<SlotKey, RegExp[]> = {
   deliverable_type: [
+    /\b(?:online store|online shop|web ?store)\b/i,
     /\b(?:website|web site|web app|web application|mobile app|mobile application|ios app|android app|application|app|landing page|e-?commerce site|software|platform)\b/i,
   ],
   page_count_sitemap: [
@@ -67,10 +68,12 @@ const SLOT_EVIDENCE_RULES: Record<SlotKey, RegExp[]> = {
     /\b(?:visual|style|design|look|feel|modern|simple|minimalist|clean|intuitive|user-friendly|seamless|colors?|colours?|palette|dark mode|light mode)\b/i,
   ],
   timeline: [
+    /\b(?:by|before)\s+(?:mon|tues|wednes|thurs|fri|satur|sun)day\b/i,
     /\b(?:today|tomorrow|this week|next week|quickly|soon|asap|deadline|launch date|timeline|by\s+(?:\d|end of|the end)|within\s+\d+|in\s+\d+\s+(?:days?|weeks?|months?))\b/i,
     /\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d{1,2}\b/i,
   ],
   budget_hosting: [
+    /₹\s?\d|\b(?:rs\.?|inr)\s?\d|\b(?:spend limit|rupees?|lakhs?)\b/i,
     /[$€£]\s?\d|\b\d[\d,.]*\s?(?:usd|eur|gbp|dollars?|euros?|pounds?)\b/i,
     /\b(?:budget|cost|price|hosting|hosted|domain|server|vercel|aws|firebase)\b/i,
   ],
@@ -408,7 +411,7 @@ async function readJsonContent(response: Response): Promise<string> {
   if (!isRecord(payload) || !Array.isArray(payload.choices)) {
     throw new Error("OpenRouter returned an invalid response");
   }
-  
+
   const firstChoice: unknown = payload.choices[0];
   if (!isRecord(firstChoice) || !isRecord(firstChoice.message)) {
     throw new Error("OpenRouter response did not contain a message");
