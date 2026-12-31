@@ -65,7 +65,9 @@ function getDatabase(): Firestore {
   if (!database) {
     const projectId = process.env.FIRESTORE_PROJECT_ID;
     const app = getApps()[0] ?? initializeApp({
-      credential: applicationDefault(),
+      credential: process.env.FIREBASE_SERVICE_ACCOUNT
+        ? cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT))
+        : applicationDefault(),
       ...(projectId ? { projectId } : {}),
     });
     database = getFirestore(app);
