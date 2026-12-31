@@ -2,7 +2,7 @@
 (() => {
   'use strict';
 
-  const API_BASE = location.port === '3001' ? '' : 'http://127.0.0.1:3001';
+  const API_BASE = '';
   const SESSION_KEY = 'briefready_session_v2';
   const REFS_KEY = 'briefready_brief_refs_v2';
   const LOCAL_KEY = 'briefready_brief_local_v2';
